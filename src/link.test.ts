@@ -134,3 +134,9 @@ test("carries the chalk pen, for the whole video and for one passage", () => {
   assert.equal(payload.settings.pen, "chalk");
   assert.equal(payload.segments[0]?.pen, "chalk");
 });
+
+test("carries the handwriting setting (#521)", () => {
+  const link = buildRecipeLink({ text: "x² + y² = r²", settings: { hand: "print" } });
+  const payload = decode(link.url) as { settings: { hand: string } };
+  assert.equal(payload.settings.hand, "print");
+});

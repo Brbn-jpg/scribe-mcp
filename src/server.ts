@@ -12,6 +12,7 @@ import {
   FREE_RESOLUTIONS,
   FRAME_RATES,
   FREE_EXPORTS_PER_DAY,
+  HANDS,
   LANGUAGES,
   LAYOUTS,
   LOCALE_PATH_PREFIXES,
@@ -96,6 +97,10 @@ const createVideoShape = {
     .describe("landscape 16:9 (default), portrait 9:16 for Shorts/Reels/TikTok, square 1:1, feed 4:5."),
   background: z.enum(BACKGROUNDS).optional().describe("dark board or light paper."),
   pen: z.enum(PENS).optional().describe("Pen for the whole video: ballpoint (default), marker, fineliner, pencil or chalk. Chalk draws a grainy chalk line and is meant for background: \"dark\"."),
+  hand: z
+    .enum(HANDS)
+    .optional()
+    .describe("Handwriting the text is written in: classic (default, a relaxed hand) or print (neat, upright, rounded print). Both cover the same characters, including common math symbols."),
   colorMode: z.enum(COLOR_MODES).optional().describe("syntax colours per token, or one solid ink colour."),
   solidColor: z
     .string()
@@ -155,6 +160,7 @@ const createVideoShape = {
 const SETTING_KEYS = [
   "background",
   "pen",
+  "hand",
   "colorMode",
   "solidColor",
   "timing",
