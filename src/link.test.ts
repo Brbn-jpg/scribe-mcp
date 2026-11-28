@@ -117,7 +117,7 @@ test("rejects bad segments with the segment number and a hint", () => {
   bad({ match: "alpha", size: 0.1 }, /"size"/);
   bad({ match: "alpha", pauseAfter: 4 }, /"pauseAfter"/);
   bad({ match: "alpha", zoom: 3 }, /"zoom"/);
-  bad({ match: "alpha", pen: "brush" }, /unknown pen/);
+  bad({ match: "alpha", pen: "quill" }, /unknown pen/);
   assert.throws(
     () => buildRecipeLink({ text, segments: Array.from({ length: MAX_SEGMENTS + 1 }, () => ({ match: "alpha", speed: 1.5 })) }),
     /Too many segments/,
