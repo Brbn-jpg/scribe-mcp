@@ -100,7 +100,7 @@ const createVideoShape = {
   hand: z
     .enum(HANDS)
     .optional()
-    .describe("Handwriting the text is written in: classic (default, a relaxed hand) or print (neat, upright, rounded print). Both cover the same characters, including common math symbols."),
+    .describe("Handwriting the text is written in: classic (default, a relaxed hand), print (neat, upright, rounded print) or serif (that print with small hand-drawn serifs, for a more formal or bookish look). All three cover the same characters, including common math symbols."),
   colorMode: z.enum(COLOR_MODES).optional().describe("syntax colours per token, or one solid ink colour."),
   solidColor: z
     .string()

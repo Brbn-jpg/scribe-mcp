@@ -139,4 +139,6 @@ test("carries the handwriting setting (#521)", () => {
   const link = buildRecipeLink({ text: "x² + y² = r²", settings: { hand: "print" } });
   const payload = decode(link.url) as { settings: { hand: string } };
   assert.equal(payload.settings.hand, "print");
+  const serif = buildRecipeLink({ text: "Serif", settings: { hand: "serif" } });
+  assert.equal((decode(serif.url) as { settings: { hand: string } }).settings.hand, "serif");
 });
