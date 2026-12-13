@@ -39,6 +39,13 @@ export const STICKY_LINE_HEIGHT = 1.25;
 export const TITLE_H = 36;
 export const ROW_H = 28;
 export const PAD_X = 10;
+/** UML title and row heights grow with the font past the defaults (umlTitleHeight, umlRowHeight). */
+export function umlTitleHeight(fontSize: number): number {
+  return Math.max(TITLE_H, Math.ceil(fontSize * 1.8));
+}
+export function umlRowHeight(fontSize: number): number {
+  return Math.max(ROW_H, Math.ceil(fontSize * 1.4));
+}
 export const MIN_BOX_WIDTH = 120;
 export const MIN_BOX_HEIGHT = 64;
 export const MIN_UML_CLASS_WIDTH = 160;
@@ -323,7 +330,8 @@ function buildUmlClass(spec: AnySpec, ctx: BuildContext, id: string): BoardEleme
   const fontSize = style.fontSize as number;
   const widest = Math.max(longestLine([name]) * 1.1, longestLine([...attributes, ...methods]));
   const w = Math.max(MIN_UML_CLASS_WIDTH, size(spec.width, "width", DEFAULT_UML_W, MIN_UML_CLASS_WIDTH), Math.ceil(widest * fontSize * EM + PAD_X * 2));
-  const h = TITLE_H + Math.max(1, attributes.length) * ROW_H + Math.max(1, methods.length) * ROW_H;
+  const rowH = umlRowHeight(fontSize);
+  const h = umlTitleHeight(fontSize) + Math.max(1, attributes.length) * rowH + Math.max(1, methods.length) * rowH;
   const el: Json = { id, type: "umlClass", x: coord(spec.x, "x"), y: coord(spec.y, "y"), w, h, name, attributes, methods };
   Object.assign(el, strokeFields(spec, ctx), style);
   const fill = colorOf(spec.fill, "fill");
