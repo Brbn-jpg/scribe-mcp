@@ -69,7 +69,7 @@ Then ask, for example: "Make a vertical Scribe video of the function I just wrot
 
 The server converts the selection to character offsets over the text as the studio sees it (line endings normalised to LF), so the agent never has to count. Where passages overlap, the later one wins. A passage that cannot be found, an empty selection or an out-of-range value comes back as a tool error that names the passage.
 
-`pen` (ballpoint, marker, fineliner, pencil, chalk, brush) picks the writing tool for the whole video, and a passage may pick its own. Chalk draws a grainy chalk line with a chalk stick in the 3D view and is meant for `background: "dark"`. Brush paints an ink line that is thin where it starts and ends and a little fuller on turns, held by a bamboo brush in the 3D view.
+`pen` (ballpoint, fountain, marker, fineliner, pencil, chalk, brush) picks the writing tool for the whole video, and a passage may pick its own. Fountain writes a fuller, darker line than the ballpoint, with a gold-nibbed fountain pen in the 3D view. Chalk draws a grainy chalk line with a chalk stick in the 3D view and is meant for `background: "dark"`. Brush paints an ink line that is thin where it starts and ends and a little fuller on turns, held by a bamboo brush in the 3D view.
 
 `hand` (classic, print, serif) picks the handwriting a text video is written in: `classic` is the default relaxed hand, `print` a neat, upright, rounded print, and `serif` that print with small hand-drawn serifs for a more formal or bookish look. All three draw the same characters, including common math symbols (× ÷ ± ≠ ≤ ≥ ≈ √ ∞ π ∑ ∫, Greek letters, superscripts and simple fractions). Drawings and photo paintings ignore it.
 

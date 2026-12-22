@@ -88,7 +88,7 @@ export interface LinkSettings {
   background?: "dark" | "paper";
   colorMode?: "syntax" | "solid";
   solidColor?: string;
-  pen?: "ballpoint" | "marker" | "fineliner" | "pencil" | "chalk" | "brush";
+  pen?: "ballpoint" | "fountain" | "marker" | "fineliner" | "pencil" | "chalk" | "brush";
   /** Handwriting for text mode: classic (default), print or serif. */
   hand?: "classic" | "print" | "serif";
   timing?: "reading" | "pen";

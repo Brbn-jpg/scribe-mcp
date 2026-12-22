@@ -124,6 +124,17 @@ test("rejects bad segments with the segment number and a hint", () => {
   );
 });
 
+test("carries the fountain pen, for the whole video and for one passage", () => {
+  const link = buildRecipeLink({
+    text: "alpha\nbeta",
+    settings: { pen: "fountain" },
+    segments: [{ match: "beta", pen: "fountain" }],
+  });
+  const payload = decode(link.url) as { settings: { pen: string }; segments: { pen: string }[] };
+  assert.equal(payload.settings.pen, "fountain");
+  assert.equal(payload.segments[0]?.pen, "fountain");
+});
+
 test("carries the chalk pen, for the whole video and for one passage", () => {
   const link = buildRecipeLink({
     text: "alpha\nbeta",

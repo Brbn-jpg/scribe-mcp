@@ -15,7 +15,7 @@
 
 import type { Aspect } from "./constants.ts";
 
-export type Pen = "ballpoint" | "marker" | "fineliner" | "pencil" | "chalk" | "brush";
+export type Pen = "ballpoint" | "fountain" | "marker" | "fineliner" | "pencil" | "chalk" | "brush";
 export type Detail = "low" | "medium" | "high";
 
 /** Planar RGB in 0..1. */
@@ -53,6 +53,7 @@ export interface PaintOptions {
 /** Width in Draw units and opacity of each pen (frontend lib/scribe/tools.ts PEN_CHARACTER). */
 export const PEN_STYLE: Record<Pen, { width: number; alpha: number }> = {
   ballpoint: { width: 9, alpha: 0.92 },
+  fountain: { width: 11, alpha: 0.97 },
   marker: { width: 16, alpha: 0.78 },
   fineliner: { width: 5, alpha: 0.95 },
   pencil: { width: 7, alpha: 0.62 },
