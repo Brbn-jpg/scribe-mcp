@@ -157,10 +157,10 @@ export class AuthManager {
   }
 
   /** Calls the API with the stored token; a 401 also forgets a stored token that no longer works. */
-  async call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  async call<T>(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
     const token = this.requireToken();
     try {
-      return await this.api.request<T>(method, path, { token, body });
+      return await this.api.request<T>(method, path, { token, body, headers });
     } catch (error) {
       if (error instanceof TodrawnApiError && error.status === 401 && !this.env.TODRAWN_TOKEN?.trim()) {
         this.store.delete();

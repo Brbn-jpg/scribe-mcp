@@ -2,21 +2,33 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.todrawn/scribe",
   "title": "Todrawn Scribe",
-  "description": "Turns code, text, SVG drawings or photos into hand-drawn video projects, plus Todrawn board tools.",
+  "description": "Turns code, text, drawings or photos into hand-drawn videos: a link, or a file made in local Chrome.",
   "websiteUrl": "https://todrawn.com/scribe/mcp",
   "repository": {
     "url": "https://github.com/Brbn-jpg/scribe-mcp",
     "source": "github"
   },
-  "version": "0.7.0",
+  "version": "0.8.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@todrawn/scribe-mcp",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "transport": {
         "type": "stdio"
-      }
+      },
+      "environmentVariables": [
+        {
+          "name": "TODRAWN_EXPORT_DIR",
+          "description": "Folder scribe_export_video saves to. Defaults to a Todrawn folder in Movies or Videos.",
+          "isRequired": false
+        },
+        {
+          "name": "TODRAWN_BROWSER_PATH",
+          "description": "Browser scribe_export_video renders in. Defaults to an installed Chrome, Edge or Chromium; without one, run: npx -y @todrawn/scribe-mcp install-browser (about 200 MB).",
+          "isRequired": false
+        }
+      ]
     }
   ]
 }

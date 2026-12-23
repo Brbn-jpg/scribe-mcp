@@ -1,8 +1,8 @@
 {
   "name": "@todrawn/scribe-mcp",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "mcpName": "com.todrawn/scribe",
-  "description": "MCP server for Todrawn Scribe: turn code or text into a handwriting video project your agent can hand you as a link.",
+  "description": "MCP server for Todrawn Scribe: turn code, text, drawings or photos into hand-drawn videos, as a studio link or a finished file.",
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -17,13 +17,16 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "build:render": "node ../../frontend/scripts/scribe-mcp-render/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"src/**/*.test.ts\"",
-    "prepublishOnly": "npm run build && npm test"
+    "prepack": "npm run build && npm run build:render",
+    "prepublishOnly": "npm test"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",
     "jpeg-js": "^0.4.4",
+    "playwright-core": "1.66.1",
     "pngjs": "^7.0.0",
     "zod": "^4.4.3"
   },

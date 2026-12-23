@@ -14,5 +14,24 @@ function baseUrlFromEnv(): string {
   return url.origin;
 }
 
-const server = createScribeServer({ baseUrl: baseUrlFromEnv() });
-await server.connect(new StdioServerTransport());
+const [command] = process.argv.slice(2);
+if (command === "install-browser") {
+  // the explicit first-run step for a machine without Chrome, Edge or Chromium
+  const { installBrowser } = await import("./browser.ts");
+  try {
+    const browser = await installBrowser((chunk) => process.stderr.write(chunk));
+    console.log(`${browser.name} is installed: ${browser.path}`);
+  } catch (error) {
+    console.error((error as Error).message);
+    process.exitCode = 1;
+  }
+} else if (command !== undefined) {
+  console.error(`Unknown command "${command}". Run without one to start the MCP server, or with install-browser to download a browser for exports.`);
+  process.exitCode = 1;
+} else {
+  const server = createScribeServer({ baseUrl: baseUrlFromEnv() });
+  await server.connect(new StdioServerTransport());
+  // the client is gone when stdin ends: stop a render instead of leaving a browser behind
+  process.stdin.on("close", () => void server.close());
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.on(signal, () => process.exit());
+}

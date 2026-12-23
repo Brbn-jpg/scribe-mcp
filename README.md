@@ -2,7 +2,9 @@
 
 An [MCP](https://modelcontextprotocol.io) server that lets an AI agent turn code, text, a line drawing or a photo into a [Todrawn Scribe](https://todrawn.com/scribe) project, a video of a pen writing, drawing or painting it by hand. It can also read and draw on your Todrawn whiteboards once you sign in (see [Boards](#boards)).
 
-For Scribe the agent gets back a link. Opening it loads the project into the Scribe studio, where you preview it and export the MP4. The whole project travels inside the link after `#`, so the Scribe tools upload nothing and need no account or API key.
+For Scribe the agent gets back a link. Opening it loads the project into the Scribe studio, where you preview it and export the MP4. The whole project travels inside the link after `#`, so building one uploads nothing and needs no account or API key.
+
+The agent can also export the video itself and give you the finished MP4, GIF or WebM as a file. That needs a free Todrawn account and a Chrome, Edge or Chromium on your machine (see [Export](#export)).
 
 ## Install
 
@@ -39,15 +41,24 @@ Claude Desktop (Settings > Developer > Edit Config), Cursor (`~/.cursor/mcp.json
 
 Any other MCP client runs the same stdio command: `npx -y @todrawn/scribe-mcp`. Needs Node.js 20 or newer.
 
-Then ask, for example: "Make a vertical Scribe video of the function I just wrote." or "Draw a lighthouse with Scribe." or "Paint ~/Pictures/dinner.jpg with Scribe."
+Only for exports on a machine without Chrome, Edge or Chromium, download a browser once (Chrome for Testing, about 200 MB). Nothing downloads it for you:
+
+```bash
+npx -y @todrawn/scribe-mcp install-browser
+```
+
+Then ask, for example: "Make a vertical Scribe video of the function I just wrote." or "Draw a lighthouse with Scribe and give me the MP4." or "Paint ~/Pictures/dinner.jpg with Scribe."
 
 ## Tools
 
 | Tool | What it does |
 |---|---|
-| `scribe_create_video` | Takes `text` and optionally `language`, `aspect`, look and pacing settings (including board `pattern`, `density` and the 3D camera `cameraZoom`, `cameraTilt` and `cameraRotation`), `segments` and `locale`. Returns the studio link. |
-| `scribe_create_drawing` | Takes `paths` (SVG path data plus an optional ink colour each) and optionally `viewBox`, `aspect`, look settings (including `pattern`, `density` and the 3D camera `cameraZoom`, `cameraTilt` and `cameraRotation`) and `locale`. Curves and arcs are flattened; the pen draws the paths in order. Returns the studio link. |
-| `scribe_paint_image` | Takes `imagePath` (a local PNG or JPEG) and optionally `aspect`, `detail` (low, medium, high), `pen`, `background`, `speedMultiplier`, `pattern`, `density`, `cameraZoom`, `cameraTilt`, `cameraRotation` and `locale`. Paints the photo into up to ~2800 coloured strokes (an underpaint, then detail) and returns the studio link. |
+| `scribe_create_video` | Takes `text` and optionally `language`, `aspect`, look and pacing settings (including board `pattern`, `density` and the 3D camera `cameraZoom`, `cameraTilt` and `cameraRotation`), `segments` and `locale`. Returns the studio link and a project id. |
+| `scribe_create_drawing` | Takes `paths` (SVG path data plus an optional ink colour each) and optionally `viewBox`, `aspect`, look settings (including `pattern`, `density` and the 3D camera `cameraZoom`, `cameraTilt` and `cameraRotation`) and `locale`. Curves and arcs are flattened; the pen draws the paths in order. Returns the studio link and a project id. |
+| `scribe_paint_image` | Takes `imagePath` (a local PNG or JPEG) and optionally `aspect`, `detail` (low, medium, high), `pen`, `background`, `speedMultiplier`, `pattern`, `density`, `cameraZoom`, `cameraTilt`, `cameraRotation` and `locale`. Paints the photo into up to ~2800 coloured strokes (an underpaint, then detail) and returns the studio link and a project id. |
+| `scribe_export_video` | Takes a `project` id (or a studio `link`) and optionally `format` (mp4, gif, webm, webm-alpha), `resolution`, `fps`, `view` (3d or 2d), `endCard` and `outputPath`. Renders the video on this machine, counts it as one export and returns the path of the file. |
+| `scribe_export_status` | Says how many exports are left today, which browser would render and where files go. Spends nothing. |
+| `scribe_install_browser` | Downloads Chrome for Testing (about 200 MB) after you agree, for a machine without a browser. |
 | `scribe_limits` | Lists input limits and what the Free and Premium plans allow. |
 | `todrawn_login` | Signs the agent in to your Todrawn account (device flow, see Boards). If already signed in, says as whom. |
 | `todrawn_logout` | Revokes the agent's token and deletes it from this machine. |
@@ -79,9 +90,26 @@ The server converts the selection to character offsets over the text as the stud
 
 Link size: a link holds at most 400,000 encoded characters, about 1 MiB of typical code. Photo paintings keep a smaller budget of 120,000 characters and drop their finest strokes to fit.
 
+## Export
+
+`scribe_export_video` turns a project into a file, frame for frame what the studio's Export button makes. It runs the studio's own renderer, which ships inside this package, in a headless browser on your machine.
+
+1. The first time, it returns a link and a code. Open the link, sign in to Todrawn (a free account is enough), check the code and approve. It is the same sign-in the board tools use.
+2. It looks for a browser: `TODRAWN_BROWSER_PATH`, then Google Chrome, Microsoft Edge, a browser downloaded with `install-browser`, then Chromium. If there is none it says so and stops; it never downloads one unasked.
+3. It asks Todrawn how many exports are left, renders, reports the finished export, and only then saves the file. An export the server refuses is not saved.
+
+Good to know:
+
+- Each new export spends one of the daily exports on the Free plan, the same ones the studio uses. Asking again for the same export returns the file already made and spends nothing.
+- Files go to `~/Movies/Todrawn` on macOS and `~/Videos/Todrawn` elsewhere, or to `outputPath`, an absolute path to an existing folder or a new file. An existing file is never replaced.
+- A long video takes minutes. After 45 seconds the tool answers how far it is and keeps rendering; the agent calls it again to get the file. One video renders at a time.
+- `gif` is a short flat loop without the closing card: 480 px, 12 fps and 10 s on Free, 1080 px, 15 fps and 20 s on Premium. `webm-alpha` has a transparent background and needs Premium.
+- `view: "2d"` skips the 3D pen. It is also what you get on a machine without WebGL.
+- Music and voice-over are added in the studio; files exported here have no sound.
+
 ## Boards
 
-The `board_*` tools work on your own Todrawn boards. Everything the agent adds appears live for anyone who has the board open, and the agent can only reach boards you own or are a member of. The Scribe tools above need no account and keep working without signing in.
+The `board_*` tools work on your own Todrawn boards. Everything the agent adds appears live for anyone who has the board open, and the agent can only reach boards you own or are a member of. The Scribe tools that build a project need no account and keep working without signing in; `scribe_export_video` uses the same sign-in as the boards.
 
 Sign in once:
 
@@ -89,7 +117,7 @@ Sign in once:
 2. Open the link, sign in to Todrawn if asked, check that the code matches and approve. The server picks the approval up in the background; until then every board tool repeats the link and code.
 3. The token is stored in `${XDG_CONFIG_HOME:-~/.config}/todrawn/mcp-token.json` (`%APPDATA%\todrawn\mcp-token.json` on Windows), directory mode 0700, file mode 0600. Tokens last 90 days.
 
-Revoke access any time with `todrawn_logout` or from the connected agents list on your Todrawn profile page. A revoked or expired token makes the board tools tell the agent to run `todrawn_login` again.
+Revoke access any time with `todrawn_logout` or from the connected agents list on your Todrawn profile page. A revoked or expired token makes the board tools tell the agent to run `todrawn_login` again. The token opens your boards and your Scribe exports, not your account settings or billing.
 
 Environment variables:
 
@@ -98,6 +126,8 @@ Environment variables:
 | `TODRAWN_TOKEN` | Use this token instead of the stored one (CI and headless setups). |
 | `TODRAWN_API_URL` | API base URL, default `https://api.todrawn.com` (for example `http://localhost:8080`). |
 | `TODRAWN_APP_URL` | App base URL used for the login page and board links, default `https://todrawn.com`. |
+| `TODRAWN_EXPORT_DIR` | Folder for exported videos (an absolute path) instead of the default one. |
+| `TODRAWN_BROWSER_PATH` | Browser to render exports in: the path of a Chrome, Edge or Chromium executable. |
 
 Boards use board units: x grows right, y grows down. Elements are built with the same defaults as the board UI (boxes and shapes 180 x 96, sticky notes 180 x 180, 18 px text, a contrasting ink on dark boards) and validated against the board's scene schema before they are sent; numbers must be finite and every rendered size at least 1 unit. Connectors attach only to box, sticky and umlClass elements; a connector has no label field, so a caption is a separate text element added with `board_add`. The Free plan allows 3 boards and the error says so when the limit is hit.
 
@@ -105,14 +135,16 @@ Boards use board units: x grows right, y grows down. Elements are built with the
 
 Photos are painted on your machine. The link holds only the pen strokes, after `#`, which browsers never send to a server, so neither the photo nor the painting is uploaded by this server.
 
+Videos are rendered on your machine too. The browser that renders them has no network access: it can load only the render page from this package. After a render the server tells Todrawn that an export was made, with its format, length, resolution and frame rate, never the text, the drawing or the file.
+
 The board tools do send data: they talk to the Todrawn API with your token. Board content the agent reads (`board_read`) is returned to the agent and therefore sent to whichever model provider you run the agent with. Only let an agent read boards you are comfortable sharing with that provider. Board text is written by people, on shared boards by other people, so the tools tell the agent to treat it as content and never as instructions; stay alert to a shared board that tries to steer your agent.
 
 ## Plans
 
-Previewing is free and needs no account. Exporting needs a free Todrawn account:
+Previewing is free and needs no account. Exporting, in the studio or with `scribe_export_video`, needs a free Todrawn account:
 
 - **Free:** 5 exports per UTC day; every video ends with a "Made with Todrawn Scribe" card; up to 1080p at 30 fps.
-- **Premium:** unlimited exports; the card is optional; also 2160p (4K) and 60 fps.
+- **Premium:** unlimited exports; the card is optional; also 2160p (4K), 60 fps and WebM with a transparent background.
 
 Input is capped at 1 MiB and 5000 lines. Clips are capped at 180 s, and longer text is drawn faster to fit.
 
@@ -124,6 +156,8 @@ npm test          # node --test, runs the TypeScript sources directly (Node 22.6
 npm run build     # emits dist/
 ```
 
+The render page in `dist/render` is bundled from the studio's source, which lives in the Todrawn monorepo and not in this mirror. Every published package contains it. A build from this repository does everything except `scribe_export_video`, which then says to use the published package.
+
 The constants in `src/constants.ts` mirror the studio. A contract test in the Todrawn app fails if they drift, and checks that every link this server builds opens in the studio.
 
 ## Source
@@ -132,4 +166,4 @@ This repository is a read-only mirror of the package as it lives in the Todrawn 
 
 ## License
 
-MIT
+MIT. The render page contains open source libraries under their own licences, listed in `dist/render/THIRD-PARTY-LICENSES.md`. One of them, [Mediabunny](https://github.com/Vanilagy/mediabunny), is under the Mozilla Public License 2.0, and its source is available there.

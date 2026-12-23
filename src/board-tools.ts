@@ -26,15 +26,16 @@ import {
   type Json,
   type SceneRead,
 } from "./elements.ts";
+import { ExportError } from "./export-error.ts";
 import { TodrawnApi, TodrawnApiError } from "./todrawn-api.ts";
 
 export const MAX_OPS_PER_REQUEST = 200;
 /** The API rejects bodies over 1 MiB; stay well under it. */
 const MAX_BODY_BYTES = 700_000;
 
-type ToolResult = { isError?: boolean; content: { type: "text"; text: string }[] };
-const ok = (text: string): ToolResult => ({ content: [{ type: "text", text }] });
-const fail = (text: string): ToolResult => ({ isError: true, content: [{ type: "text", text }] });
+export type ToolResult = { isError?: boolean; content: { type: "text"; text: string }[] };
+export const ok = (text: string): ToolResult => ({ content: [{ type: "text", text }] });
+export const fail = (text: string): ToolResult => ({ isError: true, content: [{ type: "text", text }] });
 
 const SPACE =
   "Coordinates are board units (about one screen pixel at 100% zoom); x grows right and y grows DOWN, the origin is arbitrary and boards are unbounded. " +
@@ -275,11 +276,11 @@ function contextFor(deps: BoardToolsDeps, read: { scene: Json }): BuildContext {
 }
 
 /** Runs a handler and turns the expected failures into readable tool errors. */
-async function guarded(run: () => Promise<ToolResult>): Promise<ToolResult> {
+export async function guarded(run: () => Promise<ToolResult>): Promise<ToolResult> {
   try {
     return await run();
   } catch (error) {
-    if (error instanceof AuthRequiredError || error instanceof TodrawnApiError || error instanceof ElementError) {
+    if (error instanceof AuthRequiredError || error instanceof TodrawnApiError || error instanceof ElementError || error instanceof ExportError) {
       return fail(error.message);
     }
     throw error;
@@ -301,14 +302,30 @@ function indexed<T>(label: string, items: T[], build: (item: T, i: number) => vo
 
 const annotations = (readOnly: boolean, destructive = false) => ({ readOnlyHint: readOnly, destructiveHint: destructive, openWorldHint: true, idempotentHint: readOnly });
 
+/** What the approval page calls this agent. */
+function clientName(server: McpServer, deps: BoardToolsDeps): string {
+  if (deps.clientName) return deps.clientName();
+  const mcpClient = server.server.getClientVersion()?.name?.trim() || "MCP client";
+  return `${mcpClient} on ${hostname()}`.slice(0, 100);
+}
+
+/** Starts the device flow, or repeats the one that is waiting: what the person has to open. */
+export async function signInSteps(server: McpServer, deps: BoardToolsDeps): Promise<string> {
+  const existing = deps.auth.pending;
+  if (existing) return loginInstructions(existing);
+  const previous = deps.auth.takeFailure();
+  const pending = await deps.auth.startLogin(clientName(server, deps));
+  return [
+    ...(previous ? [previous] : []),
+    "Ask the person to open this link and approve the connection to their Todrawn account:",
+    pending.verificationUriComplete,
+    `Code: ${pending.userCode} (the page shows it too; only approve if it matches). The link works for ${Math.round((pending.expiresAtMs - Date.now()) / 60000)} minutes.`,
+  ].join("\n");
+}
+
 /* ---------- registration ---------- */
 
 export function registerBoardTools(server: McpServer, deps: BoardToolsDeps): void {
-  const clientName = (): string => {
-    if (deps.clientName) return deps.clientName();
-    const mcpClient = server.server.getClientVersion()?.name?.trim() || "MCP client";
-    return `${mcpClient} on ${hostname()}`.slice(0, 100);
-  };
   const boardId = z.uuid().describe("Board id (a UUID) from board_list or board_create.");
 
   server.registerTool(
@@ -316,9 +333,9 @@ export function registerBoardTools(server: McpServer, deps: BoardToolsDeps): voi
     {
       title: "Sign in to Todrawn",
       description:
-        "Connects this agent to the person's Todrawn account so the board_* tools work. If already signed in it says as whom. " +
+        "Connects this agent to the person's Todrawn account so the board_* tools and scribe_export_video work. If already signed in it says as whom. " +
         "Otherwise it returns a link and a code: ask the person to open the link and approve the connection, then retry. " +
-        "Sign-in finishes by itself in the background once they approve. The Scribe video tools need no sign-in.",
+        "Sign-in finishes by itself in the background once they approve. The scribe_create tools and scribe_paint_image need no sign-in.",
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true, idempotentHint: false },
     },
     () =>
@@ -332,19 +349,8 @@ export function registerBoardTools(server: McpServer, deps: BoardToolsDeps): voi
             // the stored token is dead (auth.call already forgot it): start a fresh sign-in below
           }
         }
-        const existing = deps.auth.pending;
-        if (existing) return ok(loginInstructions(existing));
-        const previous = deps.auth.takeFailure();
-        const pending = await deps.auth.startLogin(clientName());
-        return ok(
-          [
-            ...(previous ? [previous] : []),
-            "Ask the person to open this link and approve the connection to their Todrawn account:",
-            pending.verificationUriComplete,
-            `Code: ${pending.userCode} (the page shows it too; only approve if it matches). The link works for ${Math.round((pending.expiresAtMs - Date.now()) / 60000)} minutes.`,
-            "This tool keeps waiting in the background; once they approve, the board_* tools work. Call todrawn_login again to check.",
-          ].join("\n"),
-        );
+        const steps = await signInSteps(server, deps);
+        return ok(`${steps}\nThis tool keeps waiting in the background; once they approve, the board_* tools and scribe_export_video work. Call todrawn_login again to check.`);
       }),
   );
 

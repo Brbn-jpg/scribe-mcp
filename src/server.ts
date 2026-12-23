@@ -39,13 +39,15 @@ import { paintToLink } from "./paint.ts";
 import { buildRecipeLink, LinkError, type LinkSettings } from "./link.ts";
 import { AuthManager } from "./auth.ts";
 import { registerBoardTools, type BoardToolsDeps } from "./board-tools.ts";
+import { registerExportTools, type ExportToolsDeps } from "./export-tools.ts";
+import { Projects } from "./projects.ts";
 import { configFromEnv, TodrawnApi } from "./todrawn-api.ts";
 
-export const SERVER_VERSION = "0.7.0";
+export const SERVER_VERSION = "0.8.0";
 const MAX_DRAWING_PATHS = 2000;
 
 const EXPORT_RULES =
-  `Previewing is free and needs no account. Exporting the MP4 needs a free Todrawn account: ` +
+  `Previewing is free and needs no account. Exporting the video, in the studio or with scribe_export_video, needs a free Todrawn account: ` +
   `the Free plan allows ${FREE_EXPORTS_PER_DAY} exports per UTC day and ends each video with a "Made with Todrawn Scribe" card; ` +
   `Premium has unlimited exports, makes the card optional and also exports 2160p (4K) and 60 fps.`;
 
@@ -63,7 +65,7 @@ const LIMITS_TEXT = [
   `- ${EXPORT_RULES}`,
   `- Drawings: SVG path data, drawn as pen lines in path order (fills are ignored); inks ${DRAW_COLOR_KEYS.join(", ")} or #rrggbb.`,
   "- Photos: PNG or JPEG, painted locally into up to ~2800 strokes; the image itself is never uploaded.",
-  "- This server only builds links; the video is rendered and exported in the person's browser.",
+  "- Files: the person exports from the link in their browser, or scribe_export_video renders the same video on this machine and returns the file's path. Both count toward the same daily exports; scribe_export_status shows how many are left.",
 ].join("\n");
 
 const segmentSchema = z.object({
@@ -240,9 +242,17 @@ function defaultBoardDeps(): BoardToolsDeps {
   return { api, auth: new AuthManager({ api }) };
 }
 
-export function createScribeServer(options: { baseUrl?: string; board?: BoardToolsDeps } = {}): McpServer {
+/** How the agent turns the project it just built into a file. */
+const exportHint = (id: string): string => `Project id: ${id}. When the person wants the finished file, call scribe_export_video with it.`;
+
+export function createScribeServer(options: { baseUrl?: string; board?: BoardToolsDeps; export?: ExportToolsDeps } = {}): McpServer {
   const server = new McpServer({ name: "todrawn-scribe", version: SERVER_VERSION });
-  registerBoardTools(server, options.board ?? defaultBoardDeps());
+  const account = options.board ?? defaultBoardDeps();
+  const projects = new Projects();
+  registerBoardTools(server, account);
+  const exporter = registerExportTools(server, projects, account, options.export);
+  // a client that goes away takes its render along
+  server.server.onclose = () => exporter.cancel();
 
   server.registerTool(
     "scribe_create_video",
@@ -252,7 +262,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
         "Turns code or text into a Todrawn Scribe project: a video of a pen writing it out by hand. " +
         "Returns a link that opens the Scribe studio with the project loaded, where the person previews it and exports the MP4. " +
         "Optional segments give chosen passages their own speed, size, pen, pause or zoom; pattern and density set the board; cameraZoom, cameraTilt and cameraRotation set the 3D camera. " +
-        "Give the link to the person; do not try to download a video from it. " +
+        "Give the link to the person; the link itself is not a video file. It also returns a project id: scribe_export_video turns that into a file. " +
         EXPORT_RULES,
       inputSchema: createVideoShape,
       annotations: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
@@ -280,6 +290,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
                 `Open this link to preview and export the video in Todrawn Scribe:`,
                 link.url,
                 "",
+                exportHint(projects.remember(link.url)),
                 `Language: ${link.language}, ${link.lines} line${link.lines === 1 ? "" : "s"}${link.segments > 0 ? `, ${link.segments} passage${link.segments === 1 ? "" : "s"} with their own settings` : ""}. The whole project is inside the link after "#", so nothing was uploaded.`,
                 `Clips are capped at ${MAX_PLAYBACK_SECONDS} s; longer text is drawn faster to fit.`,
                 EXPORT_RULES,
@@ -303,7 +314,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
       description:
         "Turns a line drawing, given as SVG paths, into a Todrawn Scribe Draw project: a video of a pen drawing it stroke by stroke. " +
         "Describe the subject as outlines and details, not filled shapes. Board pattern, density and the 3D camera (cameraZoom, cameraTilt, cameraRotation) are optional. " +
-        "Returns a link that opens the Scribe studio with the drawing loaded, where the person previews it and exports the MP4. " +
+        "Returns a link that opens the Scribe studio with the drawing loaded, where the person previews it and exports the MP4, and a project id for scribe_export_video. " +
         EXPORT_RULES,
       inputSchema: createDrawingShape,
       annotations: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
@@ -337,6 +348,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
                 "Open this link to preview and export the drawing in Todrawn Scribe:",
                 link.url,
                 "",
+                exportHint(projects.remember(link.url)),
                 `Artboard: ${link.aspect}, ${link.strokes} stroke${link.strokes === 1 ? "" : "s"}, ${link.points} points. The whole drawing is inside the link after "#", so nothing was uploaded.`,
                 EXPORT_RULES,
               ].join("\n"),
@@ -359,6 +371,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
       description:
         "Paints a local photo or picture (PNG or JPEG) as a Todrawn Scribe drawing: an underpaint first, then thousands of coloured pen strokes, " +
         "replayed by the pen as a video. The image is processed on this machine and never uploaded; the returned link carries only the strokes. " +
+        "Also returns a project id for scribe_export_video. " +
         `Long paintings are capped at ${MAX_PLAYBACK_SECONDS} s of playback. ` +
         EXPORT_RULES,
       inputSchema: paintImageShape,
@@ -389,6 +402,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
                 "Open this link to watch the painting and export it in Todrawn Scribe:",
                 link.url,
                 "",
+                exportHint(projects.remember(link.url)),
                 `Artboard: ${link.aspect}, ${link.strokes} strokes${link.trimmed ? ` (${link.trimmed} finest strokes left out to fit the link)` : ""}. ` +
                   "The photo was painted locally; only the strokes are in the link, after \"#\", so nothing was uploaded.",
                 EXPORT_RULES,

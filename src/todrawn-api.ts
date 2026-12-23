@@ -36,10 +36,13 @@ export const NOT_SIGNED_IN_MESSAGE =
 
 export class TodrawnApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** The server's machine-readable reason, for example SCRIBE_PREMIUM_QUALITY. */
+  readonly code: string | undefined;
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.name = "TodrawnApiError";
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -51,19 +54,21 @@ export interface RequestOptions {
   token?: string;
   /** Statuses that should not throw (for example 401 on logout). */
   tolerate?: number[];
+  headers?: Record<string, string>;
 }
 
-async function serverMessage(response: Response): Promise<string> {
+async function serverError(response: Response): Promise<{ message: string; code?: string }> {
   const raw = await response.text().catch(() => "");
-  if (!raw) return "";
+  if (!raw) return { message: "" };
   try {
-    const parsed = JSON.parse(raw) as { message?: unknown; error?: unknown };
-    if (typeof parsed.message === "string" && parsed.message) return parsed.message;
-    if (typeof parsed.error === "string" && parsed.error) return parsed.error;
+    const parsed = JSON.parse(raw) as { message?: unknown; error?: unknown; code?: unknown };
+    const code = typeof parsed.code === "string" ? parsed.code : undefined;
+    if (typeof parsed.message === "string" && parsed.message) return { message: parsed.message, code };
+    if (typeof parsed.error === "string" && parsed.error) return { message: parsed.error, code };
   } catch {
     // not JSON: fall through to the trimmed text
   }
-  return raw.trim().slice(0, 300);
+  return { message: raw.trim().slice(0, 300) };
 }
 
 export class TodrawnApi {
@@ -81,7 +86,7 @@ export class TodrawnApi {
 
   /** Performs the request and returns the parsed JSON body (undefined for 204). */
   async request<T = unknown>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
-    const headers: Record<string, string> = { Accept: "application/json" };
+    const headers: Record<string, string> = { Accept: "application/json", ...options.headers };
     if (options.token) headers.Authorization = `Bearer ${options.token}`;
     let body: string | undefined;
     if (options.body !== undefined) {
@@ -107,9 +112,9 @@ export class TodrawnApi {
   private async errorFor(response: Response, authed: boolean): Promise<TodrawnApiError> {
     const status = response.status;
     if (status === 401 && authed) return new TodrawnApiError(status, NOT_SIGNED_IN_MESSAGE);
-    const message = await serverMessage(response);
+    const { message, code } = await serverError(response);
     if (status === 402 || status === 403) {
-      return new TodrawnApiError(status, message || "This action is not allowed on the current Todrawn plan.");
+      return new TodrawnApiError(status, message || "This action is not allowed on the current Todrawn plan.", code);
     }
     if (status === 429) {
       const retry = Number(response.headers.get("Retry-After"));
