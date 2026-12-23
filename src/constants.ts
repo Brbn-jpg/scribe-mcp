@@ -44,6 +44,10 @@ export const PENS = ["ballpoint", "fountain", "marker", "fineliner", "pencil", "
 /** Handwriting styles (lib/scribe/hands.ts SCRIBE_HANDS). */
 export const HANDS = ["classic", "print", "serif"] as const;
 export const BACKGROUNDS = ["dark", "paper"] as const;
+/** A board of any colour (lib/scribe/palette.ts BOARD_COLOR_PATTERN). */
+export const BOARD_COLOR = /^#[0-9a-fA-F]{6}$/;
+/** What a tool's background accepts: a standard board or a colour. */
+export const BACKGROUND_PATTERN = /^(dark|paper|#[0-9a-fA-F]{6})$/;
 export const COLOR_MODES = ["syntax", "solid"] as const;
 export const TIMINGS = ["reading", "pen"] as const;
 export const LAYOUTS = ["auto", "scroll", "pages"] as const;

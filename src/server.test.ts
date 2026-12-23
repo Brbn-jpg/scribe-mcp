@@ -215,3 +215,17 @@ test("scribe_limits and the tool schema state which output needs Premium", async
   assert.match(schema, /2160p/);
   assert.match(schema, /needs a Premium plan/);
 });
+
+test("every Scribe tool takes a board colour and refuses anything else (#693)", async () => {
+  const client = await connect();
+  const video = await client.callTool({ name: "scribe_create_video", arguments: { text: "x", background: "#24483a" } });
+  assert.deepEqual(decodeLink(text(video)).settings, { background: "dark", boardColor: "#24483a" });
+  const drawing = await client.callTool({
+    name: "scribe_create_drawing",
+    arguments: { paths: [{ d: "M0 0 L 10 10" }], background: "#ffd84d" },
+  });
+  assert.deepEqual(decodeLink(text(drawing)).settings, { background: "paper", boardColor: "#ffd84d" });
+  const bad = await client.callTool({ name: "scribe_create_video", arguments: { text: "x", background: "sepia" } });
+  assert.equal(bad.isError, true);
+  assert.match(text(await client.callTool({ name: "scribe_limits", arguments: {} })), /Any other colour .* needs a Premium plan/);
+});

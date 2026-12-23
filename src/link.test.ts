@@ -153,3 +153,12 @@ test("carries the handwriting setting (#521)", () => {
   const serif = buildRecipeLink({ text: "Serif", settings: { hand: "serif" } });
   assert.equal((decode(serif.url) as { settings: { hand: string } }).settings.hand, "serif");
 });
+
+test("splits a board colour into the colour and the ink that reads on it (#693)", () => {
+  const settings = (background: string) =>
+    (decode(buildRecipeLink({ text: "a", settings: { background } }).url) as { settings: Record<string, unknown> }).settings;
+  assert.deepEqual(settings("#24483A"), { background: "dark", boardColor: "#24483a" });
+  assert.deepEqual(settings("#ffd84d"), { background: "paper", boardColor: "#ffd84d" });
+  assert.deepEqual(settings("paper"), { background: "paper" });
+  assert.throws(() => settings("sepia"), (error: unknown) => error instanceof LinkError && /#rrggbb/.test(error.message));
+});
