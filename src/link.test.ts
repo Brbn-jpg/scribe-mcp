@@ -90,6 +90,16 @@ test("carries segments selected by line", () => {
   ]);
 });
 
+test("carries the page and the clip limit, and refuses margins that leave no room", () => {
+  const settings = { textScaleMultiplier: 0.5, marginTop: 40, marginLeft: 10, clipLimitSeconds: 600 } as const;
+  assert.deepEqual((decode(buildRecipeLink({ text: "hi", settings }).url) as { settings: unknown }).settings, settings);
+  assert.throws(
+    () => buildRecipeLink({ text: "hi", settings: { marginLeft: 40, marginRight: 36 } }),
+    /marginLeft and marginRight add up to 76 percent; together they can take at most 75/,
+  );
+  assert.doesNotThrow(() => buildRecipeLink({ text: "hi", settings: { marginLeft: 40, marginRight: 35 } }));
+});
+
 test("carries text styles beside the segments, for the same passages", () => {
   const link = buildRecipeLink({
     text: "one two three",

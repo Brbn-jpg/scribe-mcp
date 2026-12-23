@@ -18,7 +18,9 @@ import {
   LOCALE_PATH_PREFIXES,
   MAX_INPUT_BYTES,
   MAX_LINES,
-  MAX_PLAYBACK_SECONDS,
+  CLIP_LIMITS,
+  MAX_MARGIN,
+  MAX_MARGIN_PAIR,
   MAX_RECIPE_LINK_CHARS,
   MAX_SEGMENTS,
   DRAW_COLOR_KEYS,
@@ -29,6 +31,7 @@ import {
   READING_WPS,
   RESOLUTIONS,
   SEGMENT_LIMITS,
+  TEXT_SCALE,
   TEXT_STYLES,
   SPEED,
   TIMINGS,
@@ -47,6 +50,9 @@ import { configFromEnv, TodrawnApi } from "./todrawn-api.ts";
 export const SERVER_VERSION = "0.8.0";
 const MAX_DRAWING_PATHS = 2000;
 
+const CLIP_LIMIT_RULE =
+  `A clip that would run past ${CLIP_LIMITS[0]} s is drawn faster to fit; clipLimitSeconds raises that to ${CLIP_LIMITS.slice(1).join(" or ")} s.`;
+
 const EXPORT_RULES =
   `Previewing is free and needs no account. Exporting the video, in the studio or with scribe_export_video, needs a free Todrawn account: ` +
   `the Free plan allows ${FREE_EXPORTS_PER_DAY} exports per UTC day and ends each video with a "Made with Todrawn Scribe" card; ` +
@@ -55,7 +61,8 @@ const EXPORT_RULES =
 const LIMITS_TEXT = [
   "Todrawn Scribe limits:",
   `- Input: up to ${MAX_INPUT_BYTES} bytes (1 MiB) and ${MAX_LINES} lines of text or code.`,
-  `- Playback: clips are capped at ${MAX_PLAYBACK_SECONDS} s; longer documents are drawn faster to fit. A readable clip is a few dozen lines.`,
+  `- Playback: ${CLIP_LIMIT_RULE} A readable clip is a few dozen lines.`,
+  `- Page: textScaleMultiplier (${TEXT_SCALE.min} to ${TEXT_SCALE.max}) makes the text smaller or larger than the size that fits; marginTop, marginRight, marginBottom and marginLeft (0 to ${MAX_MARGIN} percent, opposite ones at most ${MAX_MARGIN_PAIR} together) keep part of the page clear.`,
   `- Output: ${FREE_RESOLUTIONS.join(" or ")}, ${FREE_FRAME_RATES.join(" or ")} fps, aspects ${ASPECTS.join(", ")} (feed = 4:5). ${PREMIUM_RESOLUTIONS.join(", ")} and ${PREMIUM_FRAME_RATES.join(", ")} fps need a Premium plan; on other plans the studio exports at 1080p and 30 fps instead.`,
   "- Board: dark or paper on every plan. Any other colour (background: \"#rrggbb\") needs a Premium plan to export; on other plans the studio exports on dark or paper, whichever suits the colour.",
   `- Languages with syntax colours: ${LANGUAGES.filter((l) => l !== "plain").join(", ")}; "plain" draws prose and supports a Markdown subset (headings, **bold**, lists, ==highlight==).`,
@@ -92,6 +99,15 @@ function literalUnion<const T extends readonly number[]>(values: T) {
     values.map((v) => z.literal(v)) as unknown as [z.ZodLiteral<T[number]>, z.ZodLiteral<T[number]>, ...z.ZodLiteral<T[number]>[]],
   );
 }
+
+const margin = (side: string, of: string) =>
+  z
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_MARGIN)
+    .optional()
+    .describe(`Clear edge at the ${side}, 0 to ${MAX_MARGIN} percent of the page's ${of} (default 0, the thin standard edge). Opposite margins take at most ${MAX_MARGIN_PAIR} together.`);
 
 const createVideoShape = {
   text: z.string().min(1).describe("The code or text to draw, exactly as it should appear."),
@@ -163,6 +179,19 @@ const createVideoShape = {
   cameraRotation: literalUnion(CAMERA_ROTATIONS)
     .optional()
     .describe(`Camera rotation around the board in degrees: ${CAMERA_ROTATIONS.join(", ")}. 0 looks straight on, negative moves the camera to the left of the board, positive to the right. Applies to the 3D pen view only (its preview and its export); the flat 2D view ignores it.`),
+  textScaleMultiplier: z
+    .number()
+    .min(TEXT_SCALE.min)
+    .max(TEXT_SCALE.max)
+    .optional()
+    .describe(`Text size against the size that fits the page, ${TEXT_SCALE.min} to ${TEXT_SCALE.max} (default 1). ${TEXT_SCALE.min} puts the most text on a page and is still readable at 1080p.`),
+  marginTop: margin("top", "height"),
+  marginRight: margin("right", "width"),
+  marginBottom: margin("bottom", "height"),
+  marginLeft: margin("left", "width"),
+  clipLimitSeconds: literalUnion(CLIP_LIMITS)
+    .optional()
+    .describe(`Seconds a clip may take before the pen speeds up to fit: ${CLIP_LIMITS.join(", ")} (default ${CLIP_LIMITS[0]}). Raise it for long text that should keep its pace.`),
   locale: z
     .enum(Object.keys(LOCALE_PATH_PREFIXES) as [keyof typeof LOCALE_PATH_PREFIXES, ...(keyof typeof LOCALE_PATH_PREFIXES)[]])
     .optional()
@@ -187,6 +216,12 @@ const SETTING_KEYS = [
   "cameraZoom",
   "cameraTilt",
   "cameraRotation",
+  "textScaleMultiplier",
+  "marginTop",
+  "marginRight",
+  "marginBottom",
+  "marginLeft",
+  "clipLimitSeconds",
 ] as const satisfies readonly (keyof LinkSettings)[];
 
 const localeSchema = createVideoShape.locale;
@@ -223,6 +258,7 @@ const createDrawingShape = {
   cameraZoom: createVideoShape.cameraZoom,
   cameraTilt: createVideoShape.cameraTilt,
   cameraRotation: createVideoShape.cameraRotation,
+  clipLimitSeconds: createVideoShape.clipLimitSeconds,
   locale: localeSchema,
 };
 
@@ -244,6 +280,7 @@ const paintImageShape = {
   cameraZoom: createVideoShape.cameraZoom,
   cameraTilt: createVideoShape.cameraTilt,
   cameraRotation: createVideoShape.cameraRotation,
+  clipLimitSeconds: createVideoShape.clipLimitSeconds,
   locale: localeSchema,
 };
 
@@ -271,7 +308,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
       description:
         "Turns code or text into a Todrawn Scribe project: a video of a pen writing it out by hand. " +
         "Returns a link that opens the Scribe studio with the project loaded, where the person previews it and exports the MP4. " +
-        "Optional segments give chosen passages their own speed, size, pen, pause, zoom or text style (bold, italic, underline, strike); pattern and density set the board; cameraZoom, cameraTilt and cameraRotation set the 3D camera. " +
+        "Optional segments give chosen passages their own speed, size, pen, pause, zoom or text style (bold, italic, underline, strike); pattern and density set the board; the margins and textScaleMultiplier set the page; cameraZoom, cameraTilt and cameraRotation set the 3D camera. " +
         "Give the link to the person; the link itself is not a video file. It also returns a project id: scribe_export_video turns that into a file. " +
         EXPORT_RULES,
       inputSchema: createVideoShape,
@@ -302,7 +339,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
                 "",
                 exportHint(projects.remember(link.url)),
                 `Language: ${link.language}, ${link.lines} line${link.lines === 1 ? "" : "s"}${link.segments > 0 ? `, ${link.segments} passage${link.segments === 1 ? "" : "s"} with their own settings` : ""}. The whole project is inside the link after "#", so nothing was uploaded.`,
-                `Clips are capped at ${MAX_PLAYBACK_SECONDS} s; longer text is drawn faster to fit.`,
+                CLIP_LIMIT_RULE,
                 EXPORT_RULES,
               ].join("\n"),
             },
@@ -346,6 +383,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
             cameraZoom: args.cameraZoom,
             cameraTilt: args.cameraTilt,
             cameraRotation: args.cameraRotation,
+            clipLimitSeconds: args.clipLimitSeconds,
           },
           locale: args.locale,
           baseUrl: options.baseUrl,
@@ -382,7 +420,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
         "Paints a local photo or picture (PNG or JPEG) as a Todrawn Scribe drawing: an underpaint first, then thousands of coloured pen strokes, " +
         "replayed by the pen as a video. The image is processed on this machine and never uploaded; the returned link carries only the strokes. " +
         "Also returns a project id for scribe_export_video. " +
-        `Long paintings are capped at ${MAX_PLAYBACK_SECONDS} s of playback. ` +
+        `${CLIP_LIMIT_RULE} ` +
         EXPORT_RULES,
       inputSchema: paintImageShape,
       annotations: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
@@ -401,6 +439,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
           cameraZoom: args.cameraZoom,
           cameraTilt: args.cameraTilt,
           cameraRotation: args.cameraRotation,
+          clipLimitSeconds: args.clipLimitSeconds,
           locale: args.locale,
           baseUrl: options.baseUrl,
         });

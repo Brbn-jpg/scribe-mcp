@@ -17,7 +17,13 @@ export type Locale = keyof typeof LOCALE_PATH_PREFIXES;
 /** Input caps (lib/scribe/limits.ts). */
 export const MAX_INPUT_BYTES = 1024 * 1024;
 export const MAX_LINES = 5000;
-export const MAX_PLAYBACK_SECONDS = 180;
+/** How long a clip may take before the pen speeds up to fit; the first is the default (lib/scribe/player.ts CLIP_LIMITS). */
+export const CLIP_LIMITS = [180, 300, 600] as const;
+/** Text size against the fitted size (lib/scribe/settings.ts SCRIBE_TEXT_SCALE_MIN, SCRIBE_TEXT_SCALE_MAX). */
+export const TEXT_SCALE = { min: 0.45, max: 1.4 } as const;
+/** Margins in percent of the paper, and the most two opposite ones may take (lib/scribe/canvas-margins.ts). */
+export const MAX_MARGIN = 60;
+export const MAX_MARGIN_PAIR = 75;
 export const FREE_EXPORTS_PER_DAY = 5;
 export const RESOLUTIONS = ["720p", "1080p", "2160p"] as const;
 export const FRAME_RATES = [24, 30, 60] as const;

@@ -7,6 +7,7 @@ import {
   type CAMERA_ROTATIONS,
   type CAMERA_TILTS,
   type CAMERA_ZOOMS,
+  type CLIP_LIMITS,
   type FRAME_RATES,
   type Language,
   type Locale,
@@ -15,6 +16,7 @@ import {
   LOCALE_PATH_PREFIXES,
   MAX_INPUT_BYTES,
   MAX_LINES,
+  MAX_MARGIN_PAIR,
   MAX_RECIPE_LINK_CHARS,
   MAX_RECIPE_LINK_JSON_BYTES,
   RECIPE_LINK_VERSION,
@@ -99,6 +101,15 @@ export interface LinkSettings {
   speedMultiplier?: number;
   markdown?: boolean;
   layout?: "auto" | "scroll" | "pages";
+  /** Text size against the size that fits the page, 0.45 to 1.4. */
+  textScaleMultiplier?: number;
+  /** Clear edges of the page in percent of its width or height; text only. */
+  marginTop?: number;
+  marginRight?: number;
+  marginBottom?: number;
+  marginLeft?: number;
+  /** Seconds a clip may take before the pen speeds up to fit. */
+  clipLimitSeconds?: (typeof CLIP_LIMITS)[number];
   /** 2160p and 60 fps need a Premium plan: on other plans the studio exports at 1080p and 30 fps instead. */
   resolution?: (typeof RESOLUTIONS)[number];
   fps?: (typeof FRAME_RATES)[number];
@@ -151,6 +162,12 @@ function inkOn(color: string): "paper" | "dark" {
  */
 export function payloadSettings(settings: Record<string, unknown> = {}): Record<string, unknown> {
   const given = Object.fromEntries(Object.entries(settings).filter(([, value]) => value !== undefined));
+  for (const [one, other] of [["marginTop", "marginBottom"], ["marginLeft", "marginRight"]] as const) {
+    const both = Number(given[one] ?? 0) + Number(given[other] ?? 0);
+    if (both > MAX_MARGIN_PAIR) {
+      throw new LinkError(`${one} and ${other} add up to ${both} percent; together they can take at most ${MAX_MARGIN_PAIR}, so there is room left to write.`);
+    }
+  }
   const { background } = given;
   if (background === undefined || (BACKGROUNDS as readonly unknown[]).includes(background)) return given;
   if (typeof background !== "string" || !BOARD_COLOR.test(background)) {

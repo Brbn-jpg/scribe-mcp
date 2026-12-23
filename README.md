@@ -88,6 +88,8 @@ The server converts the selection to character offsets over the text as the stud
 
 `pattern` (dots, lines, grid, staff, vertical, blank) and `density` (the spacing of its marks, 16 to 192, even numbers) set the board surface. `cameraZoom` (75, 100, 125, 150, 175 or 200) frames the 3D pen view, in its preview and its export; the flat 2D view ignores it, and it is separate from a passage's `zoom`, which works in both views. `cameraTilt` (20 to 90 degrees above the board in steps of 5; 40 is the standard view, 90 looks straight down) and `cameraRotation` (-45 to 45 degrees in steps of 5; negative moves the camera to the left, positive to the right, 0 looks straight on) angle that same 3D camera, and the flat 2D view ignores both. All of them work on text, drawing and photo links.
 
+On text links, `textScaleMultiplier` (0.45 to 1.4, default 1) makes the text smaller or larger than the size that fits the page; 0.45 puts up to five times as much text on a page as 1 and is still readable at 1080p. `marginTop`, `marginRight`, `marginBottom` and `marginLeft` keep part of the page clear, for a column, a title image or a face cam: whole percents of the page, 0 to 60, and opposite ones at most 75 together. `clipLimitSeconds` (180, 300 or 600, on every kind of link) is how long a clip may take before the pen speeds up to fit.
+
 `resolution` (720p, 1080p or 2160p) and `fps` (24, 30 or 60) are optional on text and drawing links. 2160p and 60 fps need a Premium plan: the link keeps them, and on other plans the studio exports at 1080p and 30 fps instead, and says so.
 
 Link size: a link holds at most 400,000 encoded characters, about 1 MiB of typical code. Photo paintings keep a smaller budget of 120,000 characters and drop their finest strokes to fit.
@@ -148,7 +150,7 @@ Previewing is free and needs no account. Exporting, in the studio or with `scrib
 - **Free:** 5 exports per UTC day; every video ends with a "Made with Todrawn Scribe" card; up to 1080p at 30 fps.
 - **Premium:** unlimited exports; the card is optional; also 2160p (4K), 60 fps, WebM with a transparent background, and a board of any colour.
 
-Input is capped at 1 MiB and 5000 lines. Clips are capped at 180 s, and longer text is drawn faster to fit.
+Input is capped at 1 MiB and 5000 lines. A clip that would run past 180 s is drawn faster to fit; `clipLimitSeconds` raises that to 300 or 600.
 
 ## Development
 

@@ -15,6 +15,7 @@ export interface PaintLinkInput {
   cameraZoom?: LinkSettings["cameraZoom"];
   cameraTilt?: LinkSettings["cameraTilt"];
   cameraRotation?: LinkSettings["cameraRotation"];
+  clipLimitSeconds?: LinkSettings["clipLimitSeconds"];
   locale?: Locale;
   baseUrl?: string;
   /** Link cap override for tests; defaults to MAX_PAINT_LINK_CHARS so painted links stay as small as before. */
@@ -49,6 +50,7 @@ export function paintToLink(image: RgbImage, input: PaintLinkInput = {}): Painte
     cameraZoom: input.cameraZoom,
     cameraTilt: input.cameraTilt,
     cameraRotation: input.cameraRotation,
+    clipLimitSeconds: input.clipLimitSeconds,
   };
   let keep = all.length;
   for (;;) {
