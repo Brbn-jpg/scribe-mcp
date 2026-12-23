@@ -77,7 +77,7 @@ function fakeApi({ premium = false, used = 0 } = {}) {
 
 const RESULT: RenderResult = {
   bytes: 5, fileName: "todrawn-scribe-hello-2030-01-01.mp4", width: 1920, height: 1080, fps: 30, frames: 288,
-  view: "3d", endCard: true, quality: { resolution: "1080p", fps: 30 }, clamped: false, fellBackTo2d: false,
+  view: "3d", endCard: true, quality: { resolution: "1080p", fps: 30 }, customBoard: false, boardLowered: false, clamped: false, fellBackTo2d: false,
 };
 
 async function setup(options: { premium?: boolean; used?: number; signedIn?: boolean; render?: RenderVideo; deps?: ExportToolsDeps } = {}) {
@@ -201,6 +201,18 @@ test("Premium values are refused for a free account before rendering, and pass f
   assert.equal(failed, false, text);
   assert.match(text, /Premium plan, exports are not limited/);
   assert.deepEqual([...premium.state.generations.values()], [{ format: "mp4", durationMs: 9600, resolution: "2160p", fps: 60 }]);
+});
+
+test("a board of any color is metered as one, and a lowered board is explained", async () => {
+  const drawn = (result: Partial<RenderResult>): RenderVideo => async () => ({ bytes: Buffer.from("video"), result: { ...RESULT, ...result } });
+  const premium = await setup({ premium: true, render: drawn({ customBoard: true }) });
+  assert.doesNotMatch((await premium.call("scribe_export_video", { project: premium.project })).text, /board color/);
+  assert.deepEqual([...premium.state.generations.values()], [{ format: "mp4", durationMs: 9600, resolution: "1080p", fps: 30, customBoard: true }]);
+  const free = await setup({ render: drawn({ boardLowered: true }) });
+  const { failed, text } = await free.call("scribe_export_video", { project: free.project });
+  assert.equal(failed, false, text);
+  assert.match(text, /own board color, which needs Premium, so it was exported on the free board with the same ink/);
+  assert.deepEqual([...free.state.generations.values()], [{ format: "mp4", durationMs: 9600, resolution: "1080p", fps: 30 }]);
 });
 
 test("a refusal after the render hands no file over", async () => {

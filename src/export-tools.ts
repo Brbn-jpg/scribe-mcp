@@ -54,6 +54,7 @@ function savedText({ path, result, remaining, resetsAt, premium, repeated }: Sav
     "",
     `${result.width}x${result.height}, ${result.fps} fps, ${seconds}, ${size}, ${result.view === "3d" ? "3D pen view" : "flat view"}${result.endCard ? ', ends with the "Made with Todrawn Scribe" card' : ""}.`,
     ...(result.clamped ? ["The project asks for 2160p or 60 fps, which need Premium, so it was exported at the most the Free plan allows."] : []),
+    ...(result.boardLowered ? ["The project has its own board color, which needs Premium, so it was exported on the free board with the same ink."] : []),
     ...(result.fellBackTo2d ? ["This browser has no WebGL, so the flat view was used instead of the 3D pen."] : []),
     ...(repeated ? [] : [`Counted as one export. ${quotaLine({ unlimited: premium, remaining, resetsAt })}`]),
   ].join("\n");
@@ -91,7 +92,7 @@ export function registerExportTools(server: McpServer, projects: Projects, accou
         "Makes the finished video of a Scribe project and returns the path of the file on this machine. " +
         "First build the project with scribe_create_video, scribe_create_drawing or scribe_paint_image, then pass the project id it returned. " +
         "The video is rendered here, in a local Chrome, Edge or Chromium, with the studio's own code; only the export itself is counted on the person's Todrawn account, by the studio's rules: " +
-        `Free has ${FREE_EXPORTS_PER_DAY} exports per UTC day, up to 1080p at 30 fps, and ends videos with a card; Premium is unlimited and adds 2160p, 60 fps and transparent WebM. ` +
+        `Free has ${FREE_EXPORTS_PER_DAY} exports per UTC day, up to 1080p at 30 fps, and ends videos with a card; Premium is unlimited and adds 2160p, 60 fps, transparent WebM and boards of any color. ` +
         "Every new export spends one, so export when the person wants the file, not to look at a draft. " +
         "Without a connected account it returns a sign-in link, and without a browser it says how to get one; nothing is ever downloaded unasked. " +
         "A long video takes minutes: when the answer says it is still rendering, call again with the same arguments.",

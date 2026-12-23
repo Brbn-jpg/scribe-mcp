@@ -1,6 +1,8 @@
 import { deflateRawSync } from "node:zlib";
 import {
   type Aspect,
+  BACKGROUNDS,
+  BOARD_COLOR,
   type BOARD_PATTERNS,
   type CAMERA_ROTATIONS,
   type CAMERA_TILTS,
@@ -85,7 +87,8 @@ type CameraTilt = (typeof CAMERA_TILTS)[number];
 type CameraRotation = (typeof CAMERA_ROTATIONS)[number];
 
 export interface LinkSettings {
-  background?: "dark" | "paper";
+  /** A standard board, or a board of any colour as #rrggbb (exporting on one needs a Premium plan). */
+  background?: string;
   colorMode?: "syntax" | "solid";
   solidColor?: string;
   pen?: "ballpoint" | "fountain" | "marker" | "fineliner" | "pencil" | "chalk" | "brush";
@@ -130,6 +133,33 @@ export interface BuiltLink {
   segments: number;
 }
 
+/** The ink that reads better on a colour, as the studio picks it (lib/scribe/palette.ts inkForBoardColor). */
+function inkOn(color: string): "paper" | "dark" {
+  const [r, g, b] = [1, 3, 5].map((at) => {
+    const s = parseInt(color.slice(at, at + 2), 16) / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? "paper" : "dark";
+}
+
+/**
+ * The settings a link carries: the ones that were given, with a board colour
+ * split into the ink that reads on it and the colour itself. A studio from
+ * before board colours drops the key it does not know and shows that ink's
+ * standard board.
+ */
+export function payloadSettings(settings: Record<string, unknown> = {}): Record<string, unknown> {
+  const given = Object.fromEntries(Object.entries(settings).filter(([, value]) => value !== undefined));
+  const { background } = given;
+  if (background === undefined || (BACKGROUNDS as readonly unknown[]).includes(background)) return given;
+  if (typeof background !== "string" || !BOARD_COLOR.test(background)) {
+    throw new LinkError(`Unknown background "${String(background)}". Use dark, paper or a colour as #rrggbb.`);
+  }
+  const boardColor = background.toLowerCase();
+  return { ...given, background: inkOn(boardColor), boardColor };
+}
+
 /** Builds a /scribe#r= link; throws LinkError with a message meant for the agent. */
 export function buildRecipeLink(input: LinkInput): BuiltLink {
   // the studio draws tabs and CRLF as written; normalise line endings only
@@ -143,9 +173,7 @@ export function buildRecipeLink(input: LinkInput): BuiltLink {
   if (lines > MAX_LINES) throw new LinkError(`The text has ${lines} lines; Scribe draws at most ${MAX_LINES}.`);
   const language = resolveLanguage(input.language);
 
-  const settings = Object.fromEntries(
-    Object.entries(input.settings ?? {}).filter(([, value]) => value !== undefined),
-  );
+  const settings = payloadSettings({ ...input.settings });
   const segments = input.segments && input.segments.length > 0 ? resolveSegments(text, input.segments) : [];
   const payload = {
     v: RECIPE_LINK_VERSION,

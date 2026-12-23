@@ -7,7 +7,8 @@ export interface PaintLinkInput {
   aspect?: Aspect;
   pen?: Pen;
   detail?: Detail;
-  background?: "paper" | "dark";
+  /** A standard board or a colour as #rrggbb. */
+  background?: string;
   speedMultiplier?: number;
   pattern?: LinkSettings["pattern"];
   density?: number;

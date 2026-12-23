@@ -30,6 +30,10 @@ export interface RenderResult {
   endCard: boolean;
   /** What the export is metered as; null for a GIF, which has its own size and rate. */
   quality: { resolution: "720p" | "1080p" | "2160p"; fps: 24 | 30 | 60 } | null;
+  /** Drawn on a board of any color, which the export is metered with (Premium). */
+  customBoard: boolean;
+  /** The project has its own board color and the plan lowered it to the Paper or Dark board. */
+  boardLowered: boolean;
   /** The project asks for 2160p or 60 fps and the plan lowered it, as in the studio. */
   clamped: boolean;
   /** 3D was asked for, but this browser has no WebGL. */

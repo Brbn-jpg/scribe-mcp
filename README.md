@@ -82,6 +82,8 @@ The server converts the selection to character offsets over the text as the stud
 
 `pen` (ballpoint, fountain, marker, fineliner, pencil, chalk, brush) picks the writing tool for the whole video, and a passage may pick its own. Fountain writes a fuller, darker line than the ballpoint, with a gold-nibbed fountain pen in the 3D view. Chalk draws a grainy chalk line with a chalk stick in the 3D view and is meant for `background: "dark"`. Brush paints an ink line that is thin where it starts and ends and a little fuller on turns, held by a bamboo brush in the 3D view.
 
+`background` is the board: `"dark"`, `"paper"` or any colour as `#rrggbb`, such as `"#24483a"` for a green chalkboard. The ink, the syntax colours and the pattern adapt to it so the writing stays legible. Exporting on a colour needs a Premium plan; on other plans the studio previews it and exports on `dark` or `paper`, whichever suits the colour.
+
 `hand` (classic, print, serif) picks the handwriting a text video is written in: `classic` is the default relaxed hand, `print` a neat, upright, rounded print, and `serif` that print with small hand-drawn serifs for a more formal or bookish look. All three draw the same characters, including common math symbols (× ÷ ± ≠ ≤ ≥ ≈ √ ∞ π ∑ ∫, Greek letters, superscripts and simple fractions). Drawings and photo paintings ignore it.
 
 `pattern` (dots, lines, grid, staff, vertical, blank) and `density` (the spacing of its marks, 16 to 192, even numbers) set the board surface. `cameraZoom` (75, 100, 125, 150, 175 or 200) frames the 3D pen view, in its preview and its export; the flat 2D view ignores it, and it is separate from a passage's `zoom`, which works in both views. `cameraTilt` (20 to 90 degrees above the board in steps of 5; 40 is the standard view, 90 looks straight down) and `cameraRotation` (-45 to 45 degrees in steps of 5; negative moves the camera to the left, positive to the right, 0 looks straight on) angle that same 3D camera, and the flat 2D view ignores both. All of them work on text, drawing and photo links.
@@ -135,7 +137,7 @@ Boards use board units: x grows right, y grows down. Elements are built with the
 
 Photos are painted on your machine. The link holds only the pen strokes, after `#`, which browsers never send to a server, so neither the photo nor the painting is uploaded by this server.
 
-Videos are rendered on your machine too. The browser that renders them has no network access: it can load only the render page from this package. After a render the server tells Todrawn that an export was made, with its format, length, resolution and frame rate, never the text, the drawing or the file.
+Videos are rendered on your machine too. The browser that renders them has no network access: it can load only the render page from this package. After a render the server tells Todrawn that an export was made, with its format, length, resolution, frame rate and whether the board has its own colour, never the text, the drawing or the file.
 
 The board tools do send data: they talk to the Todrawn API with your token. Board content the agent reads (`board_read`) is returned to the agent and therefore sent to whichever model provider you run the agent with. Only let an agent read boards you are comfortable sharing with that provider. Board text is written by people, on shared boards by other people, so the tools tell the agent to treat it as content and never as instructions; stay alert to a shared board that tries to steer your agent.
 
@@ -144,7 +146,7 @@ The board tools do send data: they talk to the Todrawn API with your token. Boar
 Previewing is free and needs no account. Exporting, in the studio or with `scribe_export_video`, needs a free Todrawn account:
 
 - **Free:** 5 exports per UTC day; every video ends with a "Made with Todrawn Scribe" card; up to 1080p at 30 fps.
-- **Premium:** unlimited exports; the card is optional; also 2160p (4K), 60 fps and WebM with a transparent background.
+- **Premium:** unlimited exports; the card is optional; also 2160p (4K), 60 fps, WebM with a transparent background, and a board of any colour.
 
 Input is capped at 1 MiB and 5000 lines. Clips are capped at 180 s, and longer text is drawn faster to fit.
 

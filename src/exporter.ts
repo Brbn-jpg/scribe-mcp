@@ -230,6 +230,7 @@ export class Exporter {
       format: request.format,
       durationMs: Math.round((result.frames / result.fps) * 1000),
       ...(result.quality ?? {}),
+      ...(result.customBoard ? { customBoard: true } : {}),
     };
     for (let attempt = 0; ; attempt++) {
       try {

@@ -12,7 +12,7 @@ import {
   MAX_RECIPE_LINK_CHARS,
   RECIPE_LINK_VERSION,
 } from "./constants.ts";
-import { DEFAULT_BASE_URL, LinkError, type LinkSettings } from "./link.ts";
+import { DEFAULT_BASE_URL, LinkError, payloadSettings, type LinkSettings } from "./link.ts";
 import { PathError, pathToPolylines, type Point } from "./svg-path.ts";
 
 export interface DrawingPath {
@@ -169,7 +169,7 @@ export interface DrawLinkInput {
 
 /** Encodes a mode "draw" recipe link, or null when it would exceed the link cap. */
 export function encodeDrawLink(input: DrawLinkInput): string | null {
-  const settings = Object.fromEntries(Object.entries(input.settings ?? {}).filter(([, value]) => value !== undefined));
+  const settings = payloadSettings(input.settings);
   const payload = {
     v: RECIPE_LINK_VERSION,
     mode: "draw",

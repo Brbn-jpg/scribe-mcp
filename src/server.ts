@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
   ASPECTS,
-  BACKGROUNDS,
+  BACKGROUND_PATTERN,
   BOARD_PATTERNS,
   CAMERA_ROTATIONS,
   CAMERA_TILTS,
@@ -49,13 +49,14 @@ const MAX_DRAWING_PATHS = 2000;
 const EXPORT_RULES =
   `Previewing is free and needs no account. Exporting the video, in the studio or with scribe_export_video, needs a free Todrawn account: ` +
   `the Free plan allows ${FREE_EXPORTS_PER_DAY} exports per UTC day and ends each video with a "Made with Todrawn Scribe" card; ` +
-  `Premium has unlimited exports, makes the card optional and also exports 2160p (4K) and 60 fps.`;
+  `Premium has unlimited exports, makes the card optional and also exports 2160p (4K) and 60 fps, and draws on a board of any colour.`;
 
 const LIMITS_TEXT = [
   "Todrawn Scribe limits:",
   `- Input: up to ${MAX_INPUT_BYTES} bytes (1 MiB) and ${MAX_LINES} lines of text or code.`,
   `- Playback: clips are capped at ${MAX_PLAYBACK_SECONDS} s; longer documents are drawn faster to fit. A readable clip is a few dozen lines.`,
   `- Output: ${FREE_RESOLUTIONS.join(" or ")}, ${FREE_FRAME_RATES.join(" or ")} fps, aspects ${ASPECTS.join(", ")} (feed = 4:5). ${PREMIUM_RESOLUTIONS.join(", ")} and ${PREMIUM_FRAME_RATES.join(", ")} fps need a Premium plan; on other plans the studio exports at 1080p and 30 fps instead.`,
+  "- Board: dark or paper on every plan. Any other colour (background: \"#rrggbb\") needs a Premium plan to export; on other plans the studio exports on dark or paper, whichever suits the colour.",
   `- Languages with syntax colours: ${LANGUAGES.filter((l) => l !== "plain").join(", ")}; "plain" draws prose and supports a Markdown subset (headings, **bold**, lists, ==highlight==).`,
   `- Passages: "segments" give a passage of a video its own speed (${SEGMENT_LIMITS.speed.join(" to ")}), glyph size (${SEGMENT_LIMITS.size.join(" to ")}), pen, pause after it (${SEGMENT_LIMITS.pauseAfter.join(" to ")} s) or camera punch-in (${SEGMENT_LIMITS.zoom.join(" to ")}x). Select a passage with "match" (an exact substring, optional "occurrence") or "fromLine"/"toLine" (1-based, inclusive); at most ${MAX_SEGMENTS}. Later passages win where they overlap.`,
   `- Board: pattern ${BOARD_PATTERNS.join(", ")}; density is the spacing of the marks, ${PATTERN_DENSITY.min} to ${PATTERN_DENSITY.max}, even numbers.`,
@@ -97,7 +98,11 @@ const createVideoShape = {
     .enum(ASPECTS)
     .optional()
     .describe("landscape 16:9 (default), portrait 9:16 for Shorts/Reels/TikTok, square 1:1, feed 4:5."),
-  background: z.enum(BACKGROUNDS).optional().describe("dark board or light paper."),
+  background: z
+    .string()
+    .regex(BACKGROUND_PATTERN)
+    .optional()
+    .describe('The board: "dark" (near-black), "paper" (white) or any colour as #rrggbb, such as "#24483a" for a green chalkboard. Ink, syntax colours and the pattern adapt to it. Exporting on a colour needs a Premium plan: on other plans the studio previews it and exports on paper or the dark board.'),
   pen: z.enum(PENS).optional().describe("Pen for the whole video: ballpoint (default), fountain, marker, fineliner, pencil, chalk or brush. Fountain is a fountain pen with a fuller, darker line than the ballpoint; chalk draws a grainy chalk line and is meant for background: \"dark\"; brush paints an ink line that tapers at both ends and swells on turns."),
   hand: z
     .enum(HANDS)
