@@ -73,6 +73,8 @@ export const SEGMENT_LIMITS = {
   zoom: [1, 2.5],
 } as const;
 export const MAX_SEGMENTS = 500;
+/** Styles a passage can be written in (lib/scribe/text-styles.ts TEXT_STYLES). */
+export const TEXT_STYLES = ["bold", "italic", "underline", "strike"] as const;
 
 /** Width/height of each artboard (lib/scribe/presets.ts paperForPreset). */
 export const ASPECT_RATIOS: Record<Aspect, number> = { landscape: 16 / 9, portrait: 9 / 16, square: 1, feed: 4 / 5 };

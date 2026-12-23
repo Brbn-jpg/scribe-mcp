@@ -118,7 +118,7 @@ export interface LinkInput {
   language?: string;
   aspect?: Aspect;
   settings?: LinkSettings;
-  /** Passages with their own speed, size, pen, pause or zoom. */
+  /** Passages with their own speed, size, pen, pause, zoom or text style. */
   segments?: SegmentInput[];
   locale?: Locale;
   baseUrl?: string;
@@ -174,12 +174,13 @@ export function buildRecipeLink(input: LinkInput): BuiltLink {
   const language = resolveLanguage(input.language);
 
   const settings = payloadSettings({ ...input.settings });
-  const segments = input.segments && input.segments.length > 0 ? resolveSegments(text, input.segments) : [];
+  const { segments, styles } = resolveSegments(text, input.segments ?? []);
   const payload = {
     v: RECIPE_LINK_VERSION,
     text,
     language,
     ...(segments.length > 0 ? { segments } : {}),
+    ...(styles.length > 0 ? { styles } : {}),
     ...(input.aspect ? { aspect: input.aspect } : {}),
     ...(Object.keys(settings).length > 0 ? { settings } : {}),
   };
@@ -199,5 +200,5 @@ export function buildRecipeLink(input: LinkInput): BuiltLink {
   }
   const base = (input.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
   const prefix = LOCALE_PATH_PREFIXES[input.locale ?? "en"];
-  return { url: `${base}${prefix}/scribe#r=${encoded}`, language, lines, bytes, segments: segments.length };
+  return { url: `${base}${prefix}/scribe#r=${encoded}`, language, lines, bytes, segments: input.segments?.length ?? 0 };
 }

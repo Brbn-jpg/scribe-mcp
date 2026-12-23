@@ -90,6 +90,26 @@ test("carries segments selected by line", () => {
   ]);
 });
 
+test("carries text styles beside the segments, for the same passages", () => {
+  const link = buildRecipeLink({
+    text: "one two three",
+    segments: [{ match: "two", bold: true, underline: true }, { match: "three", strike: true, size: 1.5, italic: false }, { fromLine: 1, italic: true }],
+  });
+  assert.equal(link.segments, 3);
+  const payload = decode(link.url) as { segments: unknown[]; styles: unknown[] };
+  assert.deepEqual(payload.segments, [{ start: 8, end: 13, size: 1.5 }]);
+  assert.deepEqual(payload.styles, [
+    { start: 4, end: 7, bold: true, underline: true },
+    { start: 8, end: 13, strike: true },
+    { start: 0, end: 13, italic: true },
+  ]);
+  // a style alone needs no segment, and a passage that turns everything off changes nothing
+  assert.deepEqual(decode(buildRecipeLink({ text: "hi", segments: [{ match: "hi", bold: true }] }).url), {
+    v: 1, text: "hi", language: "plain", styles: [{ start: 0, end: 2, bold: true }],
+  });
+  assert.throws(() => buildRecipeLink({ text: "hi", segments: [{ match: "hi", bold: false }] }), /Segment 1: give at least one of .*bold, italic, underline, strike/);
+});
+
 test("omits segments when none are given or the list is empty", () => {
   assert.deepEqual(decode(buildRecipeLink({ text: "hi", segments: [] }).url), { v: 1, text: "hi", language: "plain" });
 });

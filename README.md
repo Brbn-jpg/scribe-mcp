@@ -73,12 +73,12 @@ Then ask, for example: "Make a vertical Scribe video of the function I just wrot
 
 ## Segments, pattern and camera
 
-`scribe_create_video` accepts `segments`: up to 500 passages that each get their own `speed` (0.5 to 2), glyph `size` (0.6 to 2), `pen`, `pauseAfter` (0 to 3 seconds) or `zoom` (a 1 to 2.5 camera punch-in while that passage is written). A passage is selected in one of two ways, never both:
+`scribe_create_video` accepts `segments`: up to 500 passages that each get their own `speed` (0.5 to 2), glyph `size` (0.6 to 2), `pen`, `pauseAfter` (0 to 3 seconds) or `zoom` (a 1 to 2.5 camera punch-in while that passage is written). A passage can also be `bold`, `italic`, `underline` or `strike` (`true`), alone or together, in prose and in code: the pen writes it heavier or slanted, and draws the line under or through it by hand right after the words. A passage is selected in one of two ways, never both:
 
 - `match`: an exact, case-sensitive piece of the text, with an optional `occurrence` (1-based, default 1).
 - `fromLine` with an optional `toLine`: whole lines, 1-based and inclusive.
 
-The server converts the selection to character offsets over the text as the studio sees it (line endings normalised to LF), so the agent never has to count. Where passages overlap, the later one wins. A passage that cannot be found, an empty selection or an out-of-range value comes back as a tool error that names the passage.
+The server converts the selection to character offsets over the text as the studio sees it (line endings normalised to LF), so the agent never has to count. Where passages overlap, the later one wins; text styles add up. A passage that cannot be found, an empty selection or an out-of-range value comes back as a tool error that names the passage.
 
 `pen` (ballpoint, fountain, marker, fineliner, pencil, chalk, brush) picks the writing tool for the whole video, and a passage may pick its own. Fountain writes a fuller, darker line than the ballpoint, with a gold-nibbed fountain pen in the 3D view. Chalk draws a grainy chalk line with a chalk stick in the 3D view and is meant for `background: "dark"`. Brush paints an ink line that is thin where it starts and ends and a little fuller on turns, held by a bamboo brush in the 3D view.
 

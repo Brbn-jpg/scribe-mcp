@@ -1,8 +1,10 @@
-import { MAX_SEGMENTS, PENS, SEGMENT_LIMITS } from "./constants.ts";
+import { MAX_SEGMENTS, PENS, SEGMENT_LIMITS, TEXT_STYLES } from "./constants.ts";
 import { LinkError } from "./link-error.ts";
 
+type TextStyles = { [K in (typeof TEXT_STYLES)[number]]?: boolean };
+
 /** How an agent selects a passage and what to do with it; exactly one selector, at least one param. */
-export interface SegmentInput {
+export interface SegmentInput extends TextStyles {
   /** An exact, case-sensitive substring of the text. */
   match?: string;
   /** Which occurrence of `match`, 1-based. Defaults to 1. */
@@ -27,6 +29,12 @@ export interface LinkSegment {
   pen?: (typeof PENS)[number];
   pauseAfter?: number;
   zoom?: number;
+}
+
+/** Bold, italic, underline and strikethrough travel beside the segments, because they add up where they overlap. */
+export interface LinkStyle extends TextStyles {
+  start: number;
+  end: number;
 }
 
 const RANGE_KEYS = ["speed", "size", "pauseAfter", "zoom"] as const;
@@ -99,14 +107,17 @@ function resolveSpan(text: string, input: SegmentInput, label: string): [number,
 }
 
 /**
- * Turns the agent's passages into the link's segments over the normalised
- * text. Order is kept: the studio lets a later segment win where they overlap.
+ * Turns the agent's passages into the link's segments and text styles over the
+ * normalised text. Order is kept: the studio lets a later segment win where
+ * they overlap.
  */
-export function resolveSegments(text: string, inputs: readonly SegmentInput[]): LinkSegment[] {
+export function resolveSegments(text: string, inputs: readonly SegmentInput[]): { segments: LinkSegment[]; styles: LinkStyle[] } {
   if (inputs.length > MAX_SEGMENTS) {
     throw new LinkError(`Too many segments: ${inputs.length}; at most ${MAX_SEGMENTS}. Merge neighbouring passages.`);
   }
-  return inputs.map((input, index) => {
+  const segments: LinkSegment[] = [];
+  const styles: LinkStyle[] = [];
+  inputs.forEach((input, index) => {
     const label = `Segment ${index + 1}`;
     const [start, end] = resolveSpan(text, input, label);
     const out: LinkSegment = { start, end };
@@ -129,9 +140,12 @@ export function resolveSegments(text: string, inputs: readonly SegmentInput[]): 
     if (input.pauseAfter !== undefined) out.pauseAfter = input.pauseAfter;
     if (input.zoom !== undefined) out.zoom = input.zoom;
     if (input.pen !== undefined) params++;
-    if (params === 0) {
-      throw new LinkError(`${label}: give at least one of speed, size, pen, pauseAfter, zoom, otherwise the passage changes nothing.`);
+    const on = TEXT_STYLES.filter((style) => input[style]);
+    if (params === 0 && on.length === 0) {
+      throw new LinkError(`${label}: give at least one of speed, size, pen, pauseAfter, zoom, ${TEXT_STYLES.join(", ")}, otherwise the passage changes nothing.`);
     }
-    return out;
+    if (params > 0) segments.push(out);
+    if (on.length > 0) styles.push({ start, end, ...Object.fromEntries(on.map((style) => [style, true])) });
   });
+  return { segments, styles };
 }

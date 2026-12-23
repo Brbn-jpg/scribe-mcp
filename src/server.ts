@@ -29,6 +29,7 @@ import {
   READING_WPS,
   RESOLUTIONS,
   SEGMENT_LIMITS,
+  TEXT_STYLES,
   SPEED,
   TIMINGS,
 } from "./constants.ts";
@@ -58,7 +59,7 @@ const LIMITS_TEXT = [
   `- Output: ${FREE_RESOLUTIONS.join(" or ")}, ${FREE_FRAME_RATES.join(" or ")} fps, aspects ${ASPECTS.join(", ")} (feed = 4:5). ${PREMIUM_RESOLUTIONS.join(", ")} and ${PREMIUM_FRAME_RATES.join(", ")} fps need a Premium plan; on other plans the studio exports at 1080p and 30 fps instead.`,
   "- Board: dark or paper on every plan. Any other colour (background: \"#rrggbb\") needs a Premium plan to export; on other plans the studio exports on dark or paper, whichever suits the colour.",
   `- Languages with syntax colours: ${LANGUAGES.filter((l) => l !== "plain").join(", ")}; "plain" draws prose and supports a Markdown subset (headings, **bold**, lists, ==highlight==).`,
-  `- Passages: "segments" give a passage of a video its own speed (${SEGMENT_LIMITS.speed.join(" to ")}), glyph size (${SEGMENT_LIMITS.size.join(" to ")}), pen, pause after it (${SEGMENT_LIMITS.pauseAfter.join(" to ")} s) or camera punch-in (${SEGMENT_LIMITS.zoom.join(" to ")}x). Select a passage with "match" (an exact substring, optional "occurrence") or "fromLine"/"toLine" (1-based, inclusive); at most ${MAX_SEGMENTS}. Later passages win where they overlap.`,
+  `- Passages: "segments" give a passage of a video its own speed (${SEGMENT_LIMITS.speed.join(" to ")}), glyph size (${SEGMENT_LIMITS.size.join(" to ")}), pen, pause after it (${SEGMENT_LIMITS.pauseAfter.join(" to ")} s) or camera punch-in (${SEGMENT_LIMITS.zoom.join(" to ")}x), and write it bold, italic, underlined or struck through (${TEXT_STYLES.join(", ")}: true), in code too. Select a passage with "match" (an exact substring, optional "occurrence") or "fromLine"/"toLine" (1-based, inclusive); at most ${MAX_SEGMENTS}. Later passages win where they overlap; text styles add up.`,
   `- Board: pattern ${BOARD_PATTERNS.join(", ")}; density is the spacing of the marks, ${PATTERN_DENSITY.min} to ${PATTERN_DENSITY.max}, even numbers.`,
   `- Camera: cameraZoom frames the 3D pen view at ${CAMERA_ZOOMS.join(", ")} percent (the flat 2D view ignores it); a passage's zoom works in both views.`,
   `- Camera angle: cameraTilt (${CAMERA_TILTS[0]} to ${CAMERA_TILTS.at(-1)} degrees above the board in steps of 5, 40 is standard) and cameraRotation (${CAMERA_ROTATIONS[0]} to ${CAMERA_ROTATIONS.at(-1)} degrees in steps of 5, negative is left) apply to the 3D pen view only.`,
@@ -79,6 +80,10 @@ const segmentSchema = z.object({
   pen: z.enum(PENS).optional().describe("Pen that writes this passage: ballpoint, fountain (a fountain pen: a fuller, darker line), marker, fineliner, pencil, chalk (a grainy chalk line, meant for background: \"dark\") or brush (an ink brush that tapers at both ends)."),
   pauseAfter: z.number().min(SEGMENT_LIMITS.pauseAfter[0]).max(SEGMENT_LIMITS.pauseAfter[1]).optional().describe("Seconds the pen holds after the passage, 0 to 3."),
   zoom: z.number().min(SEGMENT_LIMITS.zoom[0]).max(SEGMENT_LIMITS.zoom[1]).optional().describe("Camera punch-in multiplier while this passage is written: 1 (none) to 2.5. Not the same as the video's cameraZoom."),
+  bold: z.boolean().optional().describe("Write the passage with a heavier line."),
+  italic: z.boolean().optional().describe("Slant the passage."),
+  underline: z.boolean().optional().describe("Draw a line by hand under the passage right after writing it."),
+  strike: z.boolean().optional().describe("Strike the passage through by hand right after writing it."),
 });
 
 /** A union of numeric literals: clients see the allowed values as a list. */
@@ -137,7 +142,7 @@ const createVideoShape = {
     .max(MAX_SEGMENTS)
     .optional()
     .describe(
-      `Passages with their own speed, size, pen, pause or zoom, for example to slow down the key line. Each one selects text with match or fromLine/toLine and sets at least one of speed, size, pen, pauseAfter, zoom. At most ${MAX_SEGMENTS}; later ones win where they overlap.`,
+      `Passages with their own speed, size, pen, pause, zoom or text style, for example to slow down the key line or underline a word. Each one selects text with match or fromLine/toLine and sets at least one of speed, size, pen, pauseAfter, zoom, ${TEXT_STYLES.join(", ")}. At most ${MAX_SEGMENTS}; later ones win where they overlap, except that text styles add up.`,
     ),
   pattern: z.enum(BOARD_PATTERNS).optional().describe("Marks printed on the board behind the writing: dots, lines, grid, staff, vertical lines or blank."),
   density: z
@@ -266,7 +271,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
       description:
         "Turns code or text into a Todrawn Scribe project: a video of a pen writing it out by hand. " +
         "Returns a link that opens the Scribe studio with the project loaded, where the person previews it and exports the MP4. " +
-        "Optional segments give chosen passages their own speed, size, pen, pause or zoom; pattern and density set the board; cameraZoom, cameraTilt and cameraRotation set the 3D camera. " +
+        "Optional segments give chosen passages their own speed, size, pen, pause, zoom or text style (bold, italic, underline, strike); pattern and density set the board; cameraZoom, cameraTilt and cameraRotation set the 3D camera. " +
         "Give the link to the person; the link itself is not a video file. It also returns a project id: scribe_export_video turns that into a file. " +
         EXPORT_RULES,
       inputSchema: createVideoShape,
