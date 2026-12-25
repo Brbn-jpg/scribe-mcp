@@ -25,7 +25,7 @@ test("paintToLink returns a draw link carrying paper and pen", () => {
   const payload = JSON.parse(inflateRawSync(Buffer.from(link.url.split("#r=")[1]!, "base64url")).toString("utf8"));
   assert.equal(payload.mode, "draw");
   assert.equal(payload.strokes.length, link.strokes);
-  assert.deepEqual(payload.settings, { background: "paper", pen: "fineliner" });
+  assert.deepEqual(payload.settings, { penMotion: "living", background: "paper", pen: "fineliner" });
   assert.equal(link.trimmed, 0);
 });
 
@@ -60,19 +60,21 @@ test("paintToLink emits the camera tilt and rotation only when set", () => {
   const settings = (input: object) =>
     JSON.parse(inflateRawSync(Buffer.from(paintToLink(sampleImage(), { detail: "low", ...input }).url.split("#r=")[1]!, "base64url")).toString("utf8")).settings;
   assert.deepEqual(settings({ cameraTilt: 30, cameraRotation: 15 }), {
+    penMotion: "living",
     background: "paper",
     pen: "fineliner",
     cameraTilt: 30,
     cameraRotation: 15,
   });
-  assert.deepEqual(settings({ cameraRotation: 0 }), { background: "paper", pen: "fineliner", cameraRotation: 0 });
+  assert.deepEqual(settings({ cameraRotation: 0 }), { penMotion: "living", background: "paper", pen: "fineliner", cameraRotation: 0 });
 });
 
 test("paintToLink emits pattern, density and camera zoom only when set", () => {
   const settings = (input: object) =>
     JSON.parse(inflateRawSync(Buffer.from(paintToLink(sampleImage(), { detail: "low", ...input }).url.split("#r=")[1]!, "base64url")).toString("utf8")).settings;
-  assert.deepEqual(settings({}), { background: "paper", pen: "fineliner" });
+  assert.deepEqual(settings({}), { penMotion: "living", background: "paper", pen: "fineliner" });
   assert.deepEqual(settings({ pattern: "lines", density: 32, cameraZoom: 125 }), {
+    penMotion: "living",
     background: "paper",
     pen: "fineliner",
     pattern: "lines",

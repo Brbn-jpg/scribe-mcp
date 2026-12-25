@@ -20,14 +20,14 @@ test("builds a /scribe link carrying the project", () => {
     text: "const a = 1;\nconst b = 2;",
     language: "ts",
     aspect: "portrait",
-    settings: { background: "paper" },
+    settings: { penMotion: "living", background: "paper" },
   });
 });
 
 test("omits empty optional fields and honours locale and base URL", () => {
   const link = buildRecipeLink({ text: "hi", locale: "pt-BR", baseUrl: "http://localhost:3000/" });
   assert.ok(link.url.startsWith("http://localhost:3000/pt-br/scribe#r="));
-  assert.deepEqual(decode(link.url), { v: 1, text: "hi", language: "plain" });
+  assert.deepEqual(decode(link.url), { v: 1, text: "hi", language: "plain", settings: { penMotion: "living" } });
 });
 
 test("maps language aliases and rejects unknown ones", () => {
@@ -92,7 +92,7 @@ test("carries segments selected by line", () => {
 
 test("carries the page and the clip limit, and refuses margins that leave no room", () => {
   const settings = { textScaleMultiplier: 0.5, marginTop: 40, marginLeft: 10, clipLimitSeconds: 600 } as const;
-  assert.deepEqual((decode(buildRecipeLink({ text: "hi", settings }).url) as { settings: unknown }).settings, settings);
+  assert.deepEqual((decode(buildRecipeLink({ text: "hi", settings }).url) as { settings: unknown }).settings, { penMotion: "living", ...settings });
   assert.throws(
     () => buildRecipeLink({ text: "hi", settings: { marginLeft: 40, marginRight: 36 } }),
     /marginLeft and marginRight add up to 76 percent; together they can take at most 75/,
@@ -115,13 +115,13 @@ test("carries text styles beside the segments, for the same passages", () => {
   ]);
   // a style alone needs no segment, and a passage that turns everything off changes nothing
   assert.deepEqual(decode(buildRecipeLink({ text: "hi", segments: [{ match: "hi", bold: true }] }).url), {
-    v: 1, text: "hi", language: "plain", styles: [{ start: 0, end: 2, bold: true }],
+    v: 1, text: "hi", language: "plain", styles: [{ start: 0, end: 2, bold: true }], settings: { penMotion: "living" },
   });
   assert.throws(() => buildRecipeLink({ text: "hi", segments: [{ match: "hi", bold: false }] }), /Segment 1: give at least one of .*bold, italic, underline, strike/);
 });
 
 test("omits segments when none are given or the list is empty", () => {
-  assert.deepEqual(decode(buildRecipeLink({ text: "hi", segments: [] }).url), { v: 1, text: "hi", language: "plain" });
+  assert.deepEqual(decode(buildRecipeLink({ text: "hi", segments: [] }).url), { v: 1, text: "hi", language: "plain", settings: { penMotion: "living" } });
 });
 
 test("rejects bad segments with the segment number and a hint", () => {
@@ -187,8 +187,8 @@ test("carries the handwriting setting (#521)", () => {
 test("splits a board colour into the colour and the ink that reads on it (#693)", () => {
   const settings = (background: string) =>
     (decode(buildRecipeLink({ text: "a", settings: { background } }).url) as { settings: Record<string, unknown> }).settings;
-  assert.deepEqual(settings("#24483A"), { background: "dark", boardColor: "#24483a" });
-  assert.deepEqual(settings("#ffd84d"), { background: "paper", boardColor: "#ffd84d" });
-  assert.deepEqual(settings("paper"), { background: "paper" });
+  assert.deepEqual(settings("#24483A"), { penMotion: "living", background: "dark", boardColor: "#24483a" });
+  assert.deepEqual(settings("#ffd84d"), { penMotion: "living", background: "paper", boardColor: "#ffd84d" });
+  assert.deepEqual(settings("paper"), { penMotion: "living", background: "paper" });
   assert.throws(() => settings("sepia"), (error: unknown) => error instanceof LinkError && /#rrggbb/.test(error.message));
 });

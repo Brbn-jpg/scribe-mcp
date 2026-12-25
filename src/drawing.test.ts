@@ -35,7 +35,7 @@ test("honours an explicit viewBox, aspect, colours and settings", () => {
   const payload = decode(link.url);
   assert.deepEqual(payload.strokes[0], { color: "blue", pts: [0, 0, 10000, 10000] });
   assert.equal(payload.strokes[1]!.color, "#00aa00");
-  assert.deepEqual(payload.settings, { background: "paper", pen: "marker" });
+  assert.deepEqual(payload.settings, { penMotion: "living", background: "paper", pen: "marker" });
 });
 
 test("rejects bad colours, paths and viewBoxes with the path number", () => {
@@ -53,18 +53,18 @@ test("never emits non-finite coordinates (#470)", () => {
 
 test("emits the camera tilt and rotation only when set", () => {
   const paths = [{ d: "M0 0 L100 100" }];
-  assert.equal(decode(buildDrawingLink({ paths }).url).settings, undefined);
-  assert.deepEqual(decode(buildDrawingLink({ paths, settings: { cameraTilt: 60 } }).url).settings, { cameraTilt: 60 });
+  assert.deepEqual(decode(buildDrawingLink({ paths }).url).settings, { penMotion: "living" });
+  assert.deepEqual(decode(buildDrawingLink({ paths, settings: { cameraTilt: 60 } }).url).settings, { penMotion: "living", cameraTilt: 60 });
   assert.deepEqual(
     decode(buildDrawingLink({ paths, settings: { cameraTilt: 90, cameraRotation: -45 } }).url).settings,
-    { cameraTilt: 90, cameraRotation: -45 },
+    { penMotion: "living", cameraTilt: 90, cameraRotation: -45 },
   );
 });
 
 test("emits pattern, density and camera zoom only when set", () => {
   const paths = [{ d: "M0 0 L100 100" }];
-  assert.equal(decode(buildDrawingLink({ paths }).url).settings, undefined);
+  assert.deepEqual(decode(buildDrawingLink({ paths }).url).settings, { penMotion: "living" });
   const settings = { background: "paper", pattern: "grid", density: 40, cameraZoom: 150 } as const;
-  assert.deepEqual(decode(buildDrawingLink({ paths, settings }).url).settings, settings);
-  assert.deepEqual(decode(buildDrawingLink({ paths, settings: { pattern: "dots" } }).url).settings, { pattern: "dots" });
+  assert.deepEqual(decode(buildDrawingLink({ paths, settings }).url).settings, { penMotion: "living", ...settings });
+  assert.deepEqual(decode(buildDrawingLink({ paths, settings: { pattern: "dots" } }).url).settings, { penMotion: "living", pattern: "dots" });
 });

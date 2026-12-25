@@ -128,6 +128,8 @@ export interface LinkSettings {
   scene?: (typeof SCENES)[number];
   /** The light over a scene; the plain board has its own. */
   light?: (typeof LIGHTS)[number];
+  /** The pen leans after the hand. Every link this server makes is a new film, so all of them say so. */
+  penMotion?: "living";
 }
 
 /** The settings of the 3D view alone, which every kind of project takes. */
@@ -176,7 +178,11 @@ function inkOn(color: string): "paper" | "dark" {
  * standard board.
  */
 export function payloadSettings(settings: Record<string, unknown> = {}): Record<string, unknown> {
-  const given = Object.fromEntries(Object.entries(settings).filter(([, value]) => value !== undefined));
+  const given = {
+    // a link that does not say is from before the living pen, and keeps the fixed one
+    penMotion: "living" satisfies LinkSettings["penMotion"],
+    ...Object.fromEntries(Object.entries(settings).filter(([, value]) => value !== undefined)),
+  } as Record<string, unknown>;
   for (const [one, other] of [["marginTop", "marginBottom"], ["marginLeft", "marginRight"]] as const) {
     const both = Number(given[one] ?? 0) + Number(given[other] ?? 0);
     if (both > MAX_MARGIN_PAIR) {
@@ -214,7 +220,7 @@ export function buildRecipeLink(input: LinkInput): BuiltLink {
     ...(segments.length > 0 ? { segments } : {}),
     ...(styles.length > 0 ? { styles } : {}),
     ...(input.aspect ? { aspect: input.aspect } : {}),
-    ...(Object.keys(settings).length > 0 ? { settings } : {}),
+    settings,
   };
   const json = Buffer.from(JSON.stringify(payload), "utf8");
   // quotes, backslashes and control characters grow when JSON-escaped; the

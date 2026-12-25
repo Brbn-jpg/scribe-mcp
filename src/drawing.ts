@@ -175,7 +175,7 @@ export function encodeDrawLink(input: DrawLinkInput): string | null {
     mode: "draw",
     aspect: input.aspect,
     strokes: input.strokes,
-    ...(Object.keys(settings).length > 0 ? { settings } : {}),
+    settings,
   };
   const encoded = deflateRawSync(Buffer.from(JSON.stringify(payload), "utf8"), { level: 9 }).toString("base64url");
   if (encoded.length > (input.maxChars ?? MAX_RECIPE_LINK_CHARS)) return null;

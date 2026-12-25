@@ -115,7 +115,7 @@ test("scribe_create_video carries segments and the board and camera settings", a
   assert.notEqual(result.isError, true);
   assert.match(text(result), /2 passages with their own settings/);
   const payload = decodeLink(text(result));
-  assert.deepEqual(payload.settings, { pattern: "grid", density: 48, cameraZoom: 150 });
+  assert.deepEqual(payload.settings, { penMotion: "living", pattern: "grid", density: 48, cameraZoom: 150 });
   assert.deepEqual(payload.segments, [
     { start: 13, end: 20, speed: 0.5 },
     { start: 0, end: 12, zoom: 2 },
@@ -129,9 +129,9 @@ test("scribe_create_video carries the camera tilt and rotation", async () => {
     arguments: { text: "abc", cameraTilt: 65, cameraRotation: -20 },
   });
   assert.notEqual(result.isError, true);
-  assert.deepEqual(decodeLink(text(result)).settings, { cameraTilt: 65, cameraRotation: -20 });
+  assert.deepEqual(decodeLink(text(result)).settings, { penMotion: "living", cameraTilt: 65, cameraRotation: -20 });
   const plain = await client.callTool({ name: "scribe_create_video", arguments: { text: "abc" } });
-  assert.equal(decodeLink(text(plain)).settings, undefined);
+  assert.deepEqual(decodeLink(text(plain)).settings, { penMotion: "living" });
 });
 
 test("camera tilt and rotation are validated against the allowed lists", async () => {
@@ -166,6 +166,7 @@ test("scribe_create_drawing passes the board and camera settings through", async
   });
   assert.notEqual(result.isError, true);
   assert.deepEqual((decodeLink(text(result)) as { settings?: unknown }).settings, {
+    penMotion: "living",
     pattern: "dots",
     density: 20,
     cameraZoom: 75,
@@ -177,12 +178,12 @@ test("scribe_create_drawing passes the board and camera settings through", async
 test("every Scribe tool takes a scene and its light, and refuses others (#796)", async () => {
   const client = await connect();
   const video = await client.callTool({ name: "scribe_create_video", arguments: { text: "abc", scene: "notebook", light: "sunset" } });
-  assert.deepEqual(decodeLink(text(video)).settings, { scene: "notebook", light: "sunset" });
+  assert.deepEqual(decodeLink(text(video)).settings, { penMotion: "living", scene: "notebook", light: "sunset" });
   const drawing = await client.callTool({
     name: "scribe_create_drawing",
     arguments: { paths: [{ d: "M0 0 L40 20" }], scene: "classroom", light: "lamp" },
   });
-  assert.deepEqual(decodeLink(text(drawing)).settings, { scene: "classroom", light: "lamp" });
+  assert.deepEqual(decodeLink(text(drawing)).settings, { penMotion: "living", scene: "classroom", light: "lamp" });
   for (const bad of [{ scene: "beach" }, { light: "neon" }]) {
     const result = await client.callTool({ name: "scribe_create_video", arguments: { text: "x", ...bad } });
     assert.equal(result.isError, true, JSON.stringify(bad));
@@ -243,12 +244,12 @@ test("scribe_limits and the tool schema state which output needs Premium", async
 test("every Scribe tool takes a board colour and refuses anything else (#693)", async () => {
   const client = await connect();
   const video = await client.callTool({ name: "scribe_create_video", arguments: { text: "x", background: "#24483a" } });
-  assert.deepEqual(decodeLink(text(video)).settings, { background: "dark", boardColor: "#24483a" });
+  assert.deepEqual(decodeLink(text(video)).settings, { penMotion: "living", background: "dark", boardColor: "#24483a" });
   const drawing = await client.callTool({
     name: "scribe_create_drawing",
     arguments: { paths: [{ d: "M0 0 L 10 10" }], background: "#ffd84d" },
   });
-  assert.deepEqual(decodeLink(text(drawing)).settings, { background: "paper", boardColor: "#ffd84d" });
+  assert.deepEqual(decodeLink(text(drawing)).settings, { penMotion: "living", background: "paper", boardColor: "#ffd84d" });
   const bad = await client.callTool({ name: "scribe_create_video", arguments: { text: "x", background: "sepia" } });
   assert.equal(bad.isError, true);
   assert.match(text(await client.callTool({ name: "scribe_limits", arguments: {} })), /Any other colour .* needs a Premium plan/);
