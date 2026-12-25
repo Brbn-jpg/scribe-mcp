@@ -10,6 +10,7 @@ import {
   type CAMERA_ZOOMS,
   type CLIP_LIMITS,
   type FRAME_RATES,
+  type INK_FINISHES,
   type Language,
   type LIGHTS,
   type Locale,
@@ -96,6 +97,8 @@ export interface LinkSettings {
   background?: string;
   colorMode?: "syntax" | "solid";
   solidColor?: string;
+  /** Gold leaf in place of the ink's colours. In a flat view it is only a colour; the leaf needs a Premium plan to export. */
+  inkFinish?: (typeof INK_FINISHES)[number];
   pen?: "ballpoint" | "fountain" | "marker" | "fineliner" | "pencil" | "chalk" | "brush";
   /** Handwriting for text mode: classic (default), print or serif. */
   hand?: "classic" | "print" | "serif";

@@ -79,6 +79,9 @@ export const PREMIUM_SCENES = ["notebook"] as const;
 /** How the 3D camera moves (lib/scribe/looks.ts SCRIBE_SHOTS), and the shots that need a Premium plan (PREMIUM_SHOTS); on other plans the studio films with the standard camera instead. */
 export const CAMERA_SHOTS = ["standard", "orbit", "closeup", "crane"] as const;
 export const PREMIUM_SHOTS = ["closeup", "crane"] as const;
+/** What the pen writes with (lib/scribe/looks.ts SCRIBE_FINISHES), and the part that needs a Premium plan (PREMIUM_FINISHES); on other plans the studio exports gold as a flat colour. */
+export const INK_FINISHES = ["ink", "gold"] as const;
+export const PREMIUM_FINISHES = ["gold"] as const;
 /** Per-passage segment ranges (lib/scribe/segments.ts SEGMENT_LIMITS, MAX_SEGMENTS). */
 export const SEGMENT_LIMITS = {
   speed: [0.5, 2],

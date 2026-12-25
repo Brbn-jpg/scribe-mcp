@@ -210,6 +210,25 @@ test("every Scribe tool takes a camera shot, and refuses others (#798)", async (
   assert.match(text(await client.callTool({ name: "scribe_limits", arguments: {} })), /closeup and crane need a Premium plan to export; on other plans the studio films with the standard camera/);
 });
 
+test("texts and drawings can be written in gold, and a photo keeps its colours (#803)", async () => {
+  const client = await connect();
+  const video = await client.callTool({ name: "scribe_create_video", arguments: { text: "abc", inkFinish: "gold" } });
+  assert.deepEqual(decodeLink(text(video)).settings, { penMotion: "living", inkFinish: "gold" });
+  const drawing = await client.callTool({
+    name: "scribe_create_drawing",
+    arguments: { paths: [{ d: "M0 0 L40 20", color: "red" }], inkFinish: "gold" },
+  });
+  assert.deepEqual(decodeLink(text(drawing)).settings, { penMotion: "living", inkFinish: "gold" });
+  for (const inkFinish of ["silver", "goldtone"]) {
+    const wrong = await client.callTool({ name: "scribe_create_video", arguments: { text: "x", inkFinish } });
+    assert.equal(wrong.isError, true, inkFinish);
+  }
+  const { tools } = await client.listTools();
+  const takes = (name: string) => "inkFinish" in (tools.find((tool) => tool.name === name)?.inputSchema.properties ?? {});
+  assert.deepEqual(["scribe_create_video", "scribe_create_drawing", "scribe_paint_image"].map(takes), [true, true, false]);
+  assert.match(text(await client.callTool({ name: "scribe_limits", arguments: {} })), /gold leaf in place of their colours[^\n]*needs a Premium plan/);
+});
+
 test("scribe_limits mentions segments, patterns, camera and the link size", async () => {
   const client = await connect();
   const limits = text(await client.callTool({ name: "scribe_limits", arguments: {} }));
