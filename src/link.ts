@@ -9,6 +9,7 @@ import {
   type CAMERA_TILTS,
   type CAMERA_ZOOMS,
   type CLIP_LIMITS,
+  type ENDINGS,
   type FRAME_RATES,
   type INK_FINISHES,
   type Language,
@@ -101,6 +102,8 @@ export interface LinkSettings {
   solidColor?: string;
   /** Gold leaf in place of the ink's colours. In a flat view it is only a colour; the leaf needs a Premium plan to export. */
   inkFinish?: (typeof INK_FINISHES)[number];
+  /** How the film closes; 3D pen view only. Letters that stand up need a Premium plan to export, and a last page with little on it. */
+  ending?: (typeof ENDINGS)[number];
   pen?: "ballpoint" | "fountain" | "marker" | "fineliner" | "pencil" | "chalk" | "brush";
   /** Handwriting for text mode: classic (default), print or serif. */
   hand?: "classic" | "print" | "serif";

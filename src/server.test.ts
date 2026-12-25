@@ -230,6 +230,21 @@ test("texts and drawings can be written in gold, and a photo keeps its colours (
   assert.match(text(await client.callTool({ name: "scribe_limits", arguments: {} })), /gold leaf in place of their colours[^\n]*needs a Premium plan/);
 });
 
+test("texts and drawings can stand up at the end, which a photo has too much on it for (#801)", async () => {
+  const client = await connect();
+  const video = await client.callTool({ name: "scribe_create_video", arguments: { text: "Hello", style: "morning", ending: "letters" } });
+  // a style says nothing about the ending
+  assert.deepEqual(decodeLink(text(video)).settings, { penMotion: "living", ...STYLES.morning, ending: "letters" });
+  const drawing = await client.callTool({ name: "scribe_create_drawing", arguments: { paths: [{ d: "M0 0 L40 20" }], ending: "letters" } });
+  assert.deepEqual(decodeLink(text(drawing)).settings, { penMotion: "living", ending: "letters" });
+  const wrong = await client.callTool({ name: "scribe_create_video", arguments: { text: "x", ending: "fireworks" } });
+  assert.equal(wrong.isError, true);
+  const { tools } = await client.listTools();
+  const takes = (name: string) => "ending" in (tools.find((tool) => tool.name === name)?.inputSchema.properties ?? {});
+  assert.deepEqual(["scribe_create_video", "scribe_create_drawing", "scribe_paint_image"].map(takes), [true, true, false]);
+  assert.match(text(await client.callTool({ name: "scribe_limits", arguments: {} })), /at most 24 characters[^\n]*needs a Premium plan/);
+});
+
 test("every Scribe tool takes a whole look by name, and refuses others (#799)", async () => {
   const client = await connect();
   const settings = async (name: string, args: object) => decodeLink(text(await client.callTool({ name, arguments: { ...args } }))).settings;

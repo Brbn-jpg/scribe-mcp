@@ -9,6 +9,7 @@ import {
   CAMERA_TILTS,
   CAMERA_ZOOMS,
   COLOR_MODES,
+  ENDINGS,
   FREE_FRAME_RATES,
   FREE_RESOLUTIONS,
   FRAME_RATES,
@@ -34,6 +35,7 @@ import {
   PREMIUM_SCENES,
   PREMIUM_SHOTS,
   PREMIUM_STYLES,
+  RAISED_CHARACTERS,
   READING_WPS,
   RESOLUTIONS,
   SCENES,
@@ -81,6 +83,7 @@ const LIMITS_TEXT = [
   `- Camera angle: cameraTilt (${CAMERA_TILTS[0]} to ${CAMERA_TILTS.at(-1)} degrees above the board in steps of 5, 40 is standard) and cameraRotation (${CAMERA_ROTATIONS[0]} to ${CAMERA_ROTATIONS.at(-1)} degrees in steps of 5, negative is left) apply to the 3D pen view only.`,
   `- Camera shot: cameraShot (${CAMERA_SHOTS.join(", ")}) is how the 3D camera moves: standard follows the pen, orbit slowly circles the page, closeup stays by the pen tip with the rest out of focus, crane comes down from above the page. Every shot ends with the whole page in the picture. ${PREMIUM_SHOTS.join(" and ")} need a Premium plan to export; on other plans the studio films with the standard camera instead. The flat 2D view, GIFs and transparent videos have no shots.`,
   `- Gold: inkFinish (${INK_FINISHES.join(", ")}) writes texts and drawings in gold leaf in place of their colours; a painted photo keeps its own. The leaf reads best with background "dark". Exporting it needs a Premium plan; on other plans, and in the flat 2D view, GIFs and transparent videos, gold is one flat colour.`,
+  `- Ending: ending (${ENDINGS.join(", ")}) is how a 3D film closes: none leaves the finished page, letters makes what is on the last page stand up from it as solid letters while the camera goes around them, which adds about 6 seconds. It takes a last page of at most ${RAISED_CHARACTERS} characters, or a drawing with about as much line; with more on it the film ends with the finished page. Exporting it needs a Premium plan; on other plans, and in the flat 2D view, GIFs and transparent videos, the film ends with the finished page too.`,
   `- Scene: scene (${SCENES.join(", ")}) is where the 3D pen view takes place and light (${LIGHTS.join(", ")}) is what lights it; board is the plain board without surroundings and ignores the light. ${PREMIUM_SCENES.join(", ")} needs a Premium plan to export; on other plans the studio films on the desk instead. The flat 2D view and GIFs show no scene.`,
   `- Link size: a project link holds at most ${MAX_RECIPE_LINK_CHARS} encoded characters, about 1 MiB of typical code; photo paintings use a smaller budget and drop their finest strokes to fit.`,
   `- ${EXPORT_RULES}`,
@@ -161,6 +164,10 @@ const createVideoShape = {
     .enum(INK_FINISHES)
     .optional()
     .describe('ink (default) or gold: everything is written in gold leaf that has thickness and catches the light, in place of the syntax colours, the solid colour or the colours of a drawing. Best with background "dark". Exporting the leaf needs a Premium plan; on other plans, and in the flat 2D view, GIFs and transparent videos, gold is one flat colour.'),
+  ending: z
+    .enum(ENDINGS)
+    .optional()
+    .describe(`How the film closes in the 3D pen view: none (default, the finished page) or letters: what is on the last page stands up from it as solid letters and the camera goes around them, about 6 seconds more. Meant for titles and short openings: it takes a last page of at most ${RAISED_CHARACTERS} characters, or a drawing with about as much line, and with more on it the film ends as usual. Exporting it needs a Premium plan; on other plans, and in the flat 2D view, GIFs and transparent videos, the film ends with the finished page.`),
   timing: z.enum(TIMINGS).optional().describe("reading: paced by words per second (default); pen: paced by pen travel."),
   readingWps: z
     .number()
@@ -243,6 +250,7 @@ const SETTING_KEYS = [
   "colorMode",
   "solidColor",
   "inkFinish",
+  "ending",
   "timing",
   "readingWps",
   "speedMultiplier",
@@ -263,7 +271,7 @@ const SETTING_KEYS = [
 
 /** The settings a drawing takes, and the ones a painted photo does. */
 const DRAWING_SETTING_KEYS = [
-  "background", "pen", "inkFinish", "speedMultiplier", "resolution", "fps", "pattern", "density", ...VIEW_KEYS, "clipLimitSeconds",
+  "background", "pen", "inkFinish", "ending", "speedMultiplier", "resolution", "fps", "pattern", "density", ...VIEW_KEYS, "clipLimitSeconds",
 ] as const satisfies readonly (keyof LinkSettings)[];
 const PHOTO_SETTING_KEYS = [
   "background", "pen", "speedMultiplier", "pattern", "density", ...VIEW_KEYS, "clipLimitSeconds",
@@ -298,6 +306,7 @@ const createDrawingShape = {
   background: createVideoShape.background,
   pen: createVideoShape.pen,
   inkFinish: createVideoShape.inkFinish,
+  ending: createVideoShape.ending,
   speedMultiplier: createVideoShape.speedMultiplier,
   resolution: createVideoShape.resolution,
   fps: createVideoShape.fps,
@@ -354,7 +363,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
         "Turns code or text into a Todrawn Scribe project: a video of a pen writing it out by hand. " +
         "Returns a link that opens the Scribe studio with the project loaded, where the person previews it and exports the MP4. " +
         "style sets the whole look under one name; the other look settings change it one by one. " +
-        "Optional segments give chosen passages their own speed, size, pen, pause, zoom or text style (bold, italic, underline, strike); pattern and density set the board; the margins and textScaleMultiplier set the page; cameraZoom, cameraTilt, cameraRotation and cameraShot set the 3D camera; scene and light put the film on a desk, a school board or in a notebook; inkFinish writes it in gold leaf. " +
+        "Optional segments give chosen passages their own speed, size, pen, pause, zoom or text style (bold, italic, underline, strike); pattern and density set the board; the margins and textScaleMultiplier set the page; cameraZoom, cameraTilt, cameraRotation and cameraShot set the 3D camera; scene and light put the film on a desk, a school board or in a notebook; inkFinish writes it in gold leaf; ending raises the last words from the page as solid letters. " +
         "Give the link to the person; the link itself is not a video file. It also returns a project id: scribe_export_video turns that into a file. " +
         EXPORT_RULES,
       inputSchema: createVideoShape,
@@ -403,7 +412,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
       title: "Create a Todrawn Scribe drawing video",
       description:
         "Turns a line drawing, given as SVG paths, into a Todrawn Scribe Draw project: a video of a pen drawing it stroke by stroke. " +
-        "Describe the subject as outlines and details, not filled shapes. style sets the whole look under one name; board pattern, density, the 3D camera (cameraZoom, cameraTilt, cameraRotation, cameraShot) the place it is filmed in (scene, light) and gold leaf (inkFinish) are optional. " +
+        "Describe the subject as outlines and details, not filled shapes. style sets the whole look under one name; board pattern, density, the 3D camera (cameraZoom, cameraTilt, cameraRotation, cameraShot), the place it is filmed in (scene, light), gold leaf (inkFinish) and an ending that raises the lines from the page (ending) are optional. " +
         "Returns a link that opens the Scribe studio with the drawing loaded, where the person previews it and exports the MP4, and a project id for scribe_export_video. " +
         EXPORT_RULES,
       inputSchema: createDrawingShape,
