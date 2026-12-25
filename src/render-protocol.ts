@@ -34,6 +34,10 @@ export interface RenderResult {
   customBoard: boolean;
   /** The project has its own board color and the plan lowered it to the Paper or Dark board. */
   boardLowered: boolean;
+  /** Filmed with a 3D look that is part of Premium, which the export is metered with. */
+  premiumLook: boolean;
+  /** The project asks for such a look and the plan replaced it with the one every plan has. */
+  lookLowered: boolean;
   /** The project asks for 2160p or 60 fps and the plan lowered it, as in the studio. */
   clamped: boolean;
   /** 3D was asked for, but this browser has no WebGL. */

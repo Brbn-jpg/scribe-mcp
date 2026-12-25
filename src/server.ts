@@ -15,6 +15,7 @@ import {
   HANDS,
   LANGUAGES,
   LAYOUTS,
+  LIGHTS,
   LOCALE_PATH_PREFIXES,
   MAX_INPUT_BYTES,
   MAX_LINES,
@@ -28,8 +29,10 @@ import {
   PENS,
   PREMIUM_FRAME_RATES,
   PREMIUM_RESOLUTIONS,
+  PREMIUM_SCENES,
   READING_WPS,
   RESOLUTIONS,
+  SCENES,
   SEGMENT_LIMITS,
   TEXT_SCALE,
   TEXT_STYLES,
@@ -40,14 +43,14 @@ import { resolve } from "node:path";
 import { buildDrawingLink } from "./drawing.ts";
 import { readImage } from "./image.ts";
 import { paintToLink } from "./paint.ts";
-import { buildRecipeLink, LinkError, type LinkSettings } from "./link.ts";
+import { buildRecipeLink, given, LinkError, type LinkSettings, VIEW_KEYS } from "./link.ts";
 import { AuthManager } from "./auth.ts";
 import { registerBoardTools, type BoardToolsDeps } from "./board-tools.ts";
 import { registerExportTools, type ExportToolsDeps } from "./export-tools.ts";
 import { Projects } from "./projects.ts";
 import { configFromEnv, TodrawnApi } from "./todrawn-api.ts";
 
-export const SERVER_VERSION = "0.8.0";
+export const SERVER_VERSION = "0.9.0";
 const MAX_DRAWING_PATHS = 2000;
 
 const CLIP_LIMIT_RULE =
@@ -70,6 +73,7 @@ const LIMITS_TEXT = [
   `- Board: pattern ${BOARD_PATTERNS.join(", ")}; density is the spacing of the marks, ${PATTERN_DENSITY.min} to ${PATTERN_DENSITY.max}, even numbers.`,
   `- Camera: cameraZoom frames the 3D pen view at ${CAMERA_ZOOMS.join(", ")} percent (the flat 2D view ignores it); a passage's zoom works in both views.`,
   `- Camera angle: cameraTilt (${CAMERA_TILTS[0]} to ${CAMERA_TILTS.at(-1)} degrees above the board in steps of 5, 40 is standard) and cameraRotation (${CAMERA_ROTATIONS[0]} to ${CAMERA_ROTATIONS.at(-1)} degrees in steps of 5, negative is left) apply to the 3D pen view only.`,
+  `- Scene: scene (${SCENES.join(", ")}) is where the 3D pen view takes place and light (${LIGHTS.join(", ")}) is what lights it; board is the plain board without surroundings and ignores the light. ${PREMIUM_SCENES.join(", ")} needs a Premium plan to export; on other plans the studio films on the desk instead. The flat 2D view and GIFs show no scene.`,
   `- Link size: a project link holds at most ${MAX_RECIPE_LINK_CHARS} encoded characters, about 1 MiB of typical code; photo paintings use a smaller budget and drop their finest strokes to fit.`,
   `- ${EXPORT_RULES}`,
   `- Drawings: SVG path data, drawn as pen lines in path order (fills are ignored); inks ${DRAW_COLOR_KEYS.join(", ")} or #rrggbb.`,
@@ -179,6 +183,14 @@ const createVideoShape = {
   cameraRotation: literalUnion(CAMERA_ROTATIONS)
     .optional()
     .describe(`Camera rotation around the board in degrees: ${CAMERA_ROTATIONS.join(", ")}. 0 looks straight on, negative moves the camera to the left of the board, positive to the right. Applies to the 3D pen view only (its preview and its export); the flat 2D view ignores it.`),
+  scene: z
+    .enum(SCENES)
+    .optional()
+    .describe('Where the 3D pen view takes place: board (default, the plain board), desk (a sheet of paper on a wooden desk), classroom (a school board; with background "dark" a green chalkboard, with "paper" a whiteboard) or notebook (a spiral notebook, which needs a Premium plan to export; on other plans the studio films on the desk). The flat 2D view ignores it.'),
+  light: z
+    .enum(LIGHTS)
+    .optional()
+    .describe("Light over the scene: window (default, daylight with moving leaf shadows), sunset (low and warm), lamp (a desk lamp in the dark) or studio (soft and even). The plain board ignores it."),
   textScaleMultiplier: z
     .number()
     .min(TEXT_SCALE.min)
@@ -213,9 +225,7 @@ const SETTING_KEYS = [
   "fps",
   "pattern",
   "density",
-  "cameraZoom",
-  "cameraTilt",
-  "cameraRotation",
+  ...VIEW_KEYS,
   "textScaleMultiplier",
   "marginTop",
   "marginRight",
@@ -225,6 +235,7 @@ const SETTING_KEYS = [
 ] as const satisfies readonly (keyof LinkSettings)[];
 
 const localeSchema = createVideoShape.locale;
+const viewShape = given(createVideoShape, VIEW_KEYS);
 
 const createDrawingShape = {
   paths: z
@@ -255,9 +266,7 @@ const createDrawingShape = {
   fps: createVideoShape.fps,
   pattern: createVideoShape.pattern,
   density: createVideoShape.density,
-  cameraZoom: createVideoShape.cameraZoom,
-  cameraTilt: createVideoShape.cameraTilt,
-  cameraRotation: createVideoShape.cameraRotation,
+  ...viewShape,
   clipLimitSeconds: createVideoShape.clipLimitSeconds,
   locale: localeSchema,
 };
@@ -277,9 +286,7 @@ const paintImageShape = {
   speedMultiplier: createVideoShape.speedMultiplier,
   pattern: createVideoShape.pattern,
   density: createVideoShape.density,
-  cameraZoom: createVideoShape.cameraZoom,
-  cameraTilt: createVideoShape.cameraTilt,
-  cameraRotation: createVideoShape.cameraRotation,
+  ...viewShape,
   clipLimitSeconds: createVideoShape.clipLimitSeconds,
   locale: localeSchema,
 };
@@ -308,7 +315,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
       description:
         "Turns code or text into a Todrawn Scribe project: a video of a pen writing it out by hand. " +
         "Returns a link that opens the Scribe studio with the project loaded, where the person previews it and exports the MP4. " +
-        "Optional segments give chosen passages their own speed, size, pen, pause, zoom or text style (bold, italic, underline, strike); pattern and density set the board; the margins and textScaleMultiplier set the page; cameraZoom, cameraTilt and cameraRotation set the 3D camera. " +
+        "Optional segments give chosen passages their own speed, size, pen, pause, zoom or text style (bold, italic, underline, strike); pattern and density set the board; the margins and textScaleMultiplier set the page; cameraZoom, cameraTilt and cameraRotation set the 3D camera; scene and light put the film on a desk, a school board or in a notebook. " +
         "Give the link to the person; the link itself is not a video file. It also returns a project id: scribe_export_video turns that into a file. " +
         EXPORT_RULES,
       inputSchema: createVideoShape,
@@ -360,7 +367,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
       title: "Create a Todrawn Scribe drawing video",
       description:
         "Turns a line drawing, given as SVG paths, into a Todrawn Scribe Draw project: a video of a pen drawing it stroke by stroke. " +
-        "Describe the subject as outlines and details, not filled shapes. Board pattern, density and the 3D camera (cameraZoom, cameraTilt, cameraRotation) are optional. " +
+        "Describe the subject as outlines and details, not filled shapes. Board pattern, density, the 3D camera (cameraZoom, cameraTilt, cameraRotation) and the place it is filmed in (scene, light) are optional. " +
         "Returns a link that opens the Scribe studio with the drawing loaded, where the person previews it and exports the MP4, and a project id for scribe_export_video. " +
         EXPORT_RULES,
       inputSchema: createDrawingShape,
@@ -380,9 +387,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
             fps: args.fps,
             pattern: args.pattern,
             density: args.density,
-            cameraZoom: args.cameraZoom,
-            cameraTilt: args.cameraTilt,
-            cameraRotation: args.cameraRotation,
+            ...given(args, VIEW_KEYS),
             clipLimitSeconds: args.clipLimitSeconds,
           },
           locale: args.locale,
@@ -436,9 +441,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
           speedMultiplier: args.speedMultiplier,
           pattern: args.pattern,
           density: args.density,
-          cameraZoom: args.cameraZoom,
-          cameraTilt: args.cameraTilt,
-          cameraRotation: args.cameraRotation,
+          ...given(args, VIEW_KEYS),
           clipLimitSeconds: args.clipLimitSeconds,
           locale: args.locale,
           baseUrl: options.baseUrl,

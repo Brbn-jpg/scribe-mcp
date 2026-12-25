@@ -71,6 +71,11 @@ export const CAMERA_TILTS = [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80,
 export const CAMERA_ROTATIONS = [
   -45, -40, -35, -30, -25, -20, -15, -10, -5, 0, 5, 10, 15, 20, 25, 30, 35, 40, 45,
 ] as const;
+/** Where a 3D film takes place, and the light over it (lib/scribe/looks.ts SCRIBE_SCENES, SCRIBE_LIGHTS). */
+export const SCENES = ["board", "desk", "classroom", "notebook"] as const;
+export const LIGHTS = ["window", "sunset", "lamp", "studio"] as const;
+/** The part of those scenes that needs a Premium plan (lib/scribe/looks.ts PREMIUM_SCENES); on other plans the studio films on the desk instead. */
+export const PREMIUM_SCENES = ["notebook"] as const;
 /** Per-passage segment ranges (lib/scribe/segments.ts SEGMENT_LIMITS, MAX_SEGMENTS). */
 export const SEGMENT_LIMITS = {
   speed: [0.5, 2],

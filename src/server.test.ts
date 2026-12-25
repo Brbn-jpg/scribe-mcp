@@ -174,6 +174,27 @@ test("scribe_create_drawing passes the board and camera settings through", async
   });
 });
 
+test("every Scribe tool takes a scene and its light, and refuses others (#796)", async () => {
+  const client = await connect();
+  const video = await client.callTool({ name: "scribe_create_video", arguments: { text: "abc", scene: "notebook", light: "sunset" } });
+  assert.deepEqual(decodeLink(text(video)).settings, { scene: "notebook", light: "sunset" });
+  const drawing = await client.callTool({
+    name: "scribe_create_drawing",
+    arguments: { paths: [{ d: "M0 0 L40 20" }], scene: "classroom", light: "lamp" },
+  });
+  assert.deepEqual(decodeLink(text(drawing)).settings, { scene: "classroom", light: "lamp" });
+  for (const bad of [{ scene: "beach" }, { light: "neon" }]) {
+    const result = await client.callTool({ name: "scribe_create_video", arguments: { text: "x", ...bad } });
+    assert.equal(result.isError, true, JSON.stringify(bad));
+  }
+  const { tools } = await client.listTools();
+  for (const name of ["scribe_create_video", "scribe_create_drawing", "scribe_paint_image"]) {
+    const properties = Object.keys(tools.find((tool) => tool.name === name)?.inputSchema.properties ?? {});
+    for (const key of ["cameraZoom", "cameraTilt", "cameraRotation", "scene", "light"]) assert.ok(properties.includes(key), `${name} ${key}`);
+  }
+  assert.match(text(await client.callTool({ name: "scribe_limits", arguments: {} })), /notebook needs a Premium plan to export; on other plans the studio films on the desk/);
+});
+
 test("scribe_limits mentions segments, patterns, camera and the link size", async () => {
   const client = await connect();
   const limits = text(await client.callTool({ name: "scribe_limits", arguments: {} }));

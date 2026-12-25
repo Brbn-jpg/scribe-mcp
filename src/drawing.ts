@@ -12,7 +12,7 @@ import {
   MAX_RECIPE_LINK_CHARS,
   RECIPE_LINK_VERSION,
 } from "./constants.ts";
-import { DEFAULT_BASE_URL, LinkError, payloadSettings, type LinkSettings } from "./link.ts";
+import { DEFAULT_BASE_URL, LinkError, payloadSettings, type LinkSettings, type ViewSettings } from "./link.ts";
 import { PathError, pathToPolylines, type Point } from "./svg-path.ts";
 
 export interface DrawingPath {
@@ -27,7 +27,7 @@ export interface DrawingInput {
   /** "minX minY width height" framing the drawing; defaults to the paths' bounding box. */
   viewBox?: string;
   aspect?: Aspect;
-  settings?: Pick<LinkSettings, "background" | "pen" | "speedMultiplier" | "resolution" | "fps" | "pattern" | "density" | "cameraZoom" | "cameraTilt" | "cameraRotation" | "clipLimitSeconds">;
+  settings?: Pick<LinkSettings, "background" | "pen" | "speedMultiplier" | "resolution" | "fps" | "pattern" | "density" | "clipLimitSeconds"> & ViewSettings;
   locale?: Locale;
   baseUrl?: string;
 }

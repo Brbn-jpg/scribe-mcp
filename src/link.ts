@@ -10,8 +10,10 @@ import {
   type CLIP_LIMITS,
   type FRAME_RATES,
   type Language,
+  type LIGHTS,
   type Locale,
   type RESOLUTIONS,
+  type SCENES,
   LANGUAGES,
   LOCALE_PATH_PREFIXES,
   MAX_INPUT_BYTES,
@@ -122,6 +124,19 @@ export interface LinkSettings {
   cameraTilt?: CameraTilt;
   /** Camera rotation in degrees, -45 (left) to 45 (right); 3D pen view only. */
   cameraRotation?: CameraRotation;
+  /** Where the film takes place; 3D pen view only. The notebook needs a Premium plan to export. */
+  scene?: (typeof SCENES)[number];
+  /** The light over a scene; the plain board has its own. */
+  light?: (typeof LIGHTS)[number];
+}
+
+/** The settings of the 3D view alone, which every kind of project takes. */
+export const VIEW_KEYS = ["cameraZoom", "cameraTilt", "cameraRotation", "scene", "light"] as const satisfies readonly (keyof LinkSettings)[];
+export type ViewSettings = Pick<LinkSettings, (typeof VIEW_KEYS)[number]>;
+
+/** The keys of `from` that were given. */
+export function given<T extends object, K extends keyof T>(from: T, keys: readonly K[]): Pick<T, K> {
+  return Object.fromEntries(keys.flatMap((key) => (from[key] === undefined ? [] : [[key, from[key]]]))) as Pick<T, K>;
 }
 
 export interface LinkInput {

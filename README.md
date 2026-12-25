@@ -53,9 +53,9 @@ Then ask, for example: "Make a vertical Scribe video of the function I just wrot
 
 | Tool | What it does |
 |---|---|
-| `scribe_create_video` | Takes `text` and optionally `language`, `aspect`, look and pacing settings (including board `pattern`, `density` and the 3D camera `cameraZoom`, `cameraTilt` and `cameraRotation`), `segments` and `locale`. Returns the studio link and a project id. |
-| `scribe_create_drawing` | Takes `paths` (SVG path data plus an optional ink colour each) and optionally `viewBox`, `aspect`, look settings (including `pattern`, `density` and the 3D camera `cameraZoom`, `cameraTilt` and `cameraRotation`) and `locale`. Curves and arcs are flattened; the pen draws the paths in order. Returns the studio link and a project id. |
-| `scribe_paint_image` | Takes `imagePath` (a local PNG or JPEG) and optionally `aspect`, `detail` (low, medium, high), `pen`, `background`, `speedMultiplier`, `pattern`, `density`, `cameraZoom`, `cameraTilt`, `cameraRotation` and `locale`. Paints the photo into up to ~2800 coloured strokes (an underpaint, then detail) and returns the studio link and a project id. |
+| `scribe_create_video` | Takes `text` and optionally `language`, `aspect`, look and pacing settings (including board `pattern`, `density`, the 3D camera `cameraZoom`, `cameraTilt` and `cameraRotation`, and the `scene` and `light` of the film), `segments` and `locale`. Returns the studio link and a project id. |
+| `scribe_create_drawing` | Takes `paths` (SVG path data plus an optional ink colour each) and optionally `viewBox`, `aspect`, look settings (including `pattern`, `density`, the 3D camera `cameraZoom`, `cameraTilt` and `cameraRotation`, and `scene` and `light`) and `locale`. Curves and arcs are flattened; the pen draws the paths in order. Returns the studio link and a project id. |
+| `scribe_paint_image` | Takes `imagePath` (a local PNG or JPEG) and optionally `aspect`, `detail` (low, medium, high), `pen`, `background`, `speedMultiplier`, `pattern`, `density`, `cameraZoom`, `cameraTilt`, `cameraRotation`, `scene`, `light` and `locale`. Paints the photo into up to ~2800 coloured strokes (an underpaint, then detail) and returns the studio link and a project id. |
 | `scribe_export_video` | Takes a `project` id (or a studio `link`) and optionally `format` (mp4, gif, webm, webm-alpha), `resolution`, `fps`, `view` (3d or 2d), `endCard` and `outputPath`. Renders the video on this machine, counts it as one export and returns the path of the file. |
 | `scribe_export_status` | Says how many exports are left today, which browser would render and where files go. Spends nothing. |
 | `scribe_install_browser` | Downloads Chrome for Testing (about 200 MB) after you agree, for a machine without a browser. |
@@ -71,7 +71,7 @@ Then ask, for example: "Make a vertical Scribe video of the function I just wrot
 | `board_update` | Takes `boardId` and `updates` (`id` plus the fields to change). |
 | `board_delete` | Takes `boardId` and `ids`. Attached connectors go with their elements. |
 
-## Segments, pattern and camera
+## Segments, pattern, camera and scene
 
 `scribe_create_video` accepts `segments`: up to 500 passages that each get their own `speed` (0.5 to 2), glyph `size` (0.6 to 2), `pen`, `pauseAfter` (0 to 3 seconds) or `zoom` (a 1 to 2.5 camera punch-in while that passage is written). A passage can also be `bold`, `italic`, `underline` or `strike` (`true`), alone or together, in prose and in code: the pen writes it heavier or slanted, and draws the line under or through it by hand right after the words. A passage is selected in one of two ways, never both:
 
@@ -87,6 +87,8 @@ The server converts the selection to character offsets over the text as the stud
 `hand` (classic, print, serif) picks the handwriting a text video is written in: `classic` is the default relaxed hand, `print` a neat, upright, rounded print, and `serif` that print with small hand-drawn serifs for a more formal or bookish look. All three draw the same characters, including common math symbols (× ÷ ± ≠ ≤ ≥ ≈ √ ∞ π ∑ ∫, Greek letters, superscripts and simple fractions). Drawings and photo paintings ignore it.
 
 `pattern` (dots, lines, grid, staff, vertical, blank) and `density` (the spacing of its marks, 16 to 192, even numbers) set the board surface. `cameraZoom` (75, 100, 125, 150, 175 or 200) frames the 3D pen view, in its preview and its export; the flat 2D view ignores it, and it is separate from a passage's `zoom`, which works in both views. `cameraTilt` (20 to 90 degrees above the board in steps of 5; 40 is the standard view, 90 looks straight down) and `cameraRotation` (-45 to 45 degrees in steps of 5; negative moves the camera to the left, positive to the right, 0 looks straight on) angle that same 3D camera, and the flat 2D view ignores both. All of them work on text, drawing and photo links.
+
+`scene` is where the 3D pen view takes place: `board` (the default, the plain board), `desk` (a sheet of paper on a wooden desk), `classroom` (a school board: green with `background: "dark"`, white with `"paper"`) or `notebook` (a spiral notebook). `light` is what lights it: `window` (the default, daylight with moving leaf shadows), `sunset`, `lamp` or `studio`; the plain board has its own light. The sheet keeps the board's colour and pattern. Exporting in the notebook needs a Premium plan; on other plans the video is filmed on the desk. The flat 2D view, GIFs and transparent videos show no scene. Both work on text, drawing and photo links.
 
 On text links, `textScaleMultiplier` (0.45 to 1.4, default 1) makes the text smaller or larger than the size that fits the page; 0.45 puts up to five times as much text on a page as 1 and is still readable at 1080p. `marginTop`, `marginRight`, `marginBottom` and `marginLeft` keep part of the page clear, for a column, a title image or a face cam: whole percents of the page, 0 to 60, and opposite ones at most 75 together. `clipLimitSeconds` (180, 300 or 600, on every kind of link) is how long a clip may take before the pen speeds up to fit.
 
@@ -139,7 +141,7 @@ Boards use board units: x grows right, y grows down. Elements are built with the
 
 Photos are painted on your machine. The link holds only the pen strokes, after `#`, which browsers never send to a server, so neither the photo nor the painting is uploaded by this server.
 
-Videos are rendered on your machine too. The browser that renders them has no network access: it can load only the render page from this package. After a render the server tells Todrawn that an export was made, with its format, length, resolution, frame rate and whether the board has its own colour, never the text, the drawing or the file.
+Videos are rendered on your machine too. The browser that renders them has no network access: it can load only the render page from this package. After a render the server tells Todrawn that an export was made, with its format, length, resolution, frame rate and whether the board has its own colour or the film a Premium look, never the text, the drawing or the file.
 
 The board tools do send data: they talk to the Todrawn API with your token. Board content the agent reads (`board_read`) is returned to the agent and therefore sent to whichever model provider you run the agent with. Only let an agent read boards you are comfortable sharing with that provider. Board text is written by people, on shared boards by other people, so the tools tell the agent to treat it as content and never as instructions; stay alert to a shared board that tries to steer your agent.
 
@@ -148,7 +150,7 @@ The board tools do send data: they talk to the Todrawn API with your token. Boar
 Previewing is free and needs no account. Exporting, in the studio or with `scribe_export_video`, needs a free Todrawn account:
 
 - **Free:** 5 exports per UTC day; every video ends with a "Made with Todrawn Scribe" card; up to 1080p at 30 fps.
-- **Premium:** unlimited exports; the card is optional; also 2160p (4K), 60 fps, WebM with a transparent background, and a board of any colour.
+- **Premium:** unlimited exports; the card is optional; also 2160p (4K), 60 fps, WebM with a transparent background, a board of any colour, and the notebook scene.
 
 Input is capped at 1 MiB and 5000 lines. A clip that would run past 180 s is drawn faster to fit; `clipLimitSeconds` raises that to 300 or 600.
 

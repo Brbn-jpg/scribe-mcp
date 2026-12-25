@@ -55,6 +55,7 @@ function savedText({ path, result, remaining, resetsAt, premium, repeated }: Sav
     `${result.width}x${result.height}, ${result.fps} fps, ${seconds}, ${size}, ${result.view === "3d" ? "3D pen view" : "flat view"}${result.endCard ? ', ends with the "Made with Todrawn Scribe" card' : ""}.`,
     ...(result.clamped ? ["The project asks for 2160p or 60 fps, which need Premium, so it was exported at the most the Free plan allows."] : []),
     ...(result.boardLowered ? ["The project has its own board color, which needs Premium, so it was exported on the free board with the same ink."] : []),
+    ...(result.lookLowered ? ["The project asks for a 3D look that needs Premium, so it was filmed with the one every plan has. For the notebook that is the desk."] : []),
     ...(result.fellBackTo2d ? ["This browser has no WebGL, so the flat view was used instead of the 3D pen."] : []),
     ...(repeated ? [] : [`Counted as one export. ${quotaLine({ unlimited: premium, remaining, resetsAt })}`]),
   ].join("\n");

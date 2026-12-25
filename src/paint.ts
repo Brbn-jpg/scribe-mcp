@@ -1,9 +1,9 @@
 import { type Aspect, DRAW_COORD_MAX, type Locale, MAX_PAINT_LINK_CHARS } from "./constants.ts";
 import { encodeDrawLink } from "./drawing.ts";
-import { LinkError, type LinkSettings } from "./link.ts";
+import { given, LinkError, type LinkSettings, VIEW_KEYS, type ViewSettings } from "./link.ts";
 import { type Detail, type Painting, paintImage, type Pen, type RgbImage } from "./painter.ts";
 
-export interface PaintLinkInput {
+export interface PaintLinkInput extends ViewSettings {
   aspect?: Aspect;
   pen?: Pen;
   detail?: Detail;
@@ -12,9 +12,6 @@ export interface PaintLinkInput {
   speedMultiplier?: number;
   pattern?: LinkSettings["pattern"];
   density?: number;
-  cameraZoom?: LinkSettings["cameraZoom"];
-  cameraTilt?: LinkSettings["cameraTilt"];
-  cameraRotation?: LinkSettings["cameraRotation"];
   clipLimitSeconds?: LinkSettings["clipLimitSeconds"];
   locale?: Locale;
   baseUrl?: string;
@@ -47,9 +44,7 @@ export function paintToLink(image: RgbImage, input: PaintLinkInput = {}): Painte
     speedMultiplier: input.speedMultiplier,
     pattern: input.pattern,
     density: input.density,
-    cameraZoom: input.cameraZoom,
-    cameraTilt: input.cameraTilt,
-    cameraRotation: input.cameraRotation,
+    ...given(input, VIEW_KEYS),
     clipLimitSeconds: input.clipLimitSeconds,
   };
   let keep = all.length;

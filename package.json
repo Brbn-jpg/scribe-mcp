@@ -1,6 +1,6 @@
 {
   "name": "@todrawn/scribe-mcp",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "mcpName": "com.todrawn/scribe",
   "description": "MCP server for Todrawn Scribe: turn code, text, drawings or photos into hand-drawn videos, as a studio link or a finished file.",
   "license": "MIT",

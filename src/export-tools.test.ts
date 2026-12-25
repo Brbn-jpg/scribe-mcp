@@ -77,7 +77,8 @@ function fakeApi({ premium = false, used = 0 } = {}) {
 
 const RESULT: RenderResult = {
   bytes: 5, fileName: "todrawn-scribe-hello-2030-01-01.mp4", width: 1920, height: 1080, fps: 30, frames: 288,
-  view: "3d", endCard: true, quality: { resolution: "1080p", fps: 30 }, customBoard: false, boardLowered: false, clamped: false, fellBackTo2d: false,
+  view: "3d", endCard: true, quality: { resolution: "1080p", fps: 30 }, customBoard: false, boardLowered: false,
+  premiumLook: false, lookLowered: false, clamped: false, fellBackTo2d: false,
 };
 
 async function setup(options: { premium?: boolean; used?: number; signedIn?: boolean; render?: RenderVideo; deps?: ExportToolsDeps } = {}) {
@@ -212,6 +213,18 @@ test("a board of any color is metered as one, and a lowered board is explained",
   const { failed, text } = await free.call("scribe_export_video", { project: free.project });
   assert.equal(failed, false, text);
   assert.match(text, /own board color, which needs Premium, so it was exported on the free board with the same ink/);
+  assert.deepEqual([...free.state.generations.values()], [{ format: "mp4", durationMs: 9600, resolution: "1080p", fps: 30 }]);
+});
+
+test("a premium 3D look is metered as one, and a lowered look is explained (#796)", async () => {
+  const filmed = (result: Partial<RenderResult>): RenderVideo => async () => ({ bytes: Buffer.from("video"), result: { ...RESULT, ...result } });
+  const premium = await setup({ premium: true, render: filmed({ premiumLook: true }) });
+  assert.doesNotMatch((await premium.call("scribe_export_video", { project: premium.project })).text, /3D look/);
+  assert.deepEqual([...premium.state.generations.values()], [{ format: "mp4", durationMs: 9600, resolution: "1080p", fps: 30, premiumLook: true }]);
+  const free = await setup({ render: filmed({ lookLowered: true }) });
+  const { failed, text } = await free.call("scribe_export_video", { project: free.project });
+  assert.equal(failed, false, text);
+  assert.match(text, /3D look that needs Premium, so it was filmed with the one every plan has/);
   assert.deepEqual([...free.state.generations.values()], [{ format: "mp4", durationMs: 9600, resolution: "1080p", fps: 30 }]);
 });
 
