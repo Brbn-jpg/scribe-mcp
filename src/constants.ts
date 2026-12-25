@@ -92,6 +92,11 @@ export const WING_CHARACTERS = 24;
 /** The most characters of a name on the pen, and the pens without a barrel to put it on (lib/scribe/looks.ts PEN_NAME_CHARACTERS, NAMELESS_PENS). Only Premium exports a name or a colour of the pen. */
 export const PEN_NAME_CHARACTERS = 20;
 export const NAMELESS_PENS = ["chalk"] as const satisfies readonly (typeof PENS)[number][];
+/** What a barrel is made of, and the pens that come in clear plastic (lib/scribe/looks.ts PEN_BODIES, CLEAR_PENS); every other pen writes with its standard barrel. */
+export const PEN_BODIES = ["standard", "clear"] as const;
+export const CLEAR_PENS = ["ballpoint"] as const satisfies readonly (typeof PENS)[number][];
+/** The barrels that need a Premium plan to export (PREMIUM_PEN_BODIES); on other plans the studio exports the standard one. */
+export const PREMIUM_PEN_BODIES = ["clear"] as const satisfies readonly (typeof PEN_BODIES)[number][];
 /** What the pen writes with (lib/scribe/looks.ts SCRIBE_FINISHES), and the part that needs a Premium plan (PREMIUM_FINISHES); on other plans the studio exports gold as a flat colour. */
 export const INK_FINISHES = ["ink", "gold"] as const;
 export const PREMIUM_FINISHES = ["gold"] as const;

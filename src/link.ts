@@ -15,6 +15,7 @@ import {
   type Language,
   type LIGHTS,
   type Locale,
+  type PEN_BODIES,
   type RESOLUTIONS,
   type SCENES,
   type Style,
@@ -145,13 +146,15 @@ export interface LinkSettings {
   penName?: string;
   /** The colour of the pen's body as #rrggbb; without it the body has the ink's. 3D pen view only. Exporting it needs a Premium plan. */
   penColor?: string;
+  /** What the barrel is made of; 3D pen view only, and only the ballpoint comes in clear plastic. Exporting that needs a Premium plan. */
+  penBody?: (typeof PEN_BODIES)[number];
   /** The pen leans after the hand. Every link this server makes is a new film, so all of them say so. */
   penMotion?: "living";
 }
 
 /** The settings of the 3D view alone, which every kind of project takes. */
 export const VIEW_KEYS = [
-  "cameraZoom", "cameraTilt", "cameraRotation", "cameraShot", "scene", "light", "penName", "penColor",
+  "cameraZoom", "cameraTilt", "cameraRotation", "cameraShot", "scene", "light", "penName", "penColor", "penBody",
 ] as const satisfies readonly (keyof LinkSettings)[];
 export type ViewSettings = Pick<LinkSettings, (typeof VIEW_KEYS)[number]>;
 

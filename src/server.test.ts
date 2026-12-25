@@ -293,6 +293,23 @@ test("every film can be written with a pen of the person's own (#802)", async ()
   assert.match(text(await client.callTool({ name: "scribe_limits", arguments: {} })), /name of at most 20 characters on the pen[^\n]*chalk has no room[^\n]*Premium plan/);
 });
 
+test("every film can be written with the clear ballpoint (#804)", async () => {
+  const client = await connect();
+  const settings = async (name: string, args: object) => decodeLink(text(await client.callTool({ name, arguments: { ...args } }))).settings;
+  assert.deepEqual(await settings("scribe_create_video", { text: "Hello", penBody: "clear" }), { penMotion: "living", penBody: "clear" });
+  assert.deepEqual(await settings("scribe_create_drawing", { paths: [{ d: "M0 0 L40 20" }], penBody: "clear" }), { penMotion: "living", penBody: "clear" });
+  // a style says nothing about the barrel
+  assert.deepEqual(await settings("scribe_create_video", { text: "Hello", style: "night", penBody: "clear" }), {
+    penMotion: "living", ...STYLES.night, penBody: "clear",
+  });
+  assert.equal((await client.callTool({ name: "scribe_create_video", arguments: { text: "x", penBody: "wood" } })).isError, true);
+  const { tools } = await client.listTools();
+  for (const name of ["scribe_create_video", "scribe_create_drawing", "scribe_paint_image"]) {
+    assert.ok("penBody" in (tools.find((tool) => tool.name === name)?.inputSchema.properties ?? {}), name);
+  }
+  assert.match(text(await client.callTool({ name: "scribe_limits", arguments: {} })), /barrel of the ballpoint clear plastic[^\n]*Premium plan/);
+});
+
 test("every Scribe tool takes a whole look by name, and refuses others (#799)", async () => {
   const client = await connect();
   const settings = async (name: string, args: object) => decodeLink(text(await client.callTool({ name, arguments: { ...args } }))).settings;

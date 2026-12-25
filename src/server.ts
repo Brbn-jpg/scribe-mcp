@@ -23,6 +23,7 @@ import {
   LOCALE_PATH_PREFIXES,
   MAX_INPUT_BYTES,
   MAX_LINES,
+  CLEAR_PENS,
   CLIP_LIMITS,
   MAX_MARGIN,
   MAX_MARGIN_PAIR,
@@ -31,6 +32,7 @@ import {
   DRAW_COLOR_KEYS,
   NAMELESS_PENS,
   PATTERN_DENSITY,
+  PEN_BODIES,
   PEN_NAME_CHARACTERS,
   PENS,
   PHOTO_ENDINGS,
@@ -94,7 +96,7 @@ const LIMITS_TEXT = [
   `- Ending: ending (${ENDINGS.join(", ")}) is how a 3D film closes: none leaves the finished page, letters makes what is on the last page stand up from it as solid letters while the camera goes around them, which adds about 6 seconds. It takes a last page of at most ${RAISED_CHARACTERS} characters, or a drawing with about as much line; with more on it the film ends with the finished page. Exporting letters needs a Premium plan; on other plans the film ends with the finished page too. plane folds the finished page, whatever is on it, into a paper plane that flies away, which adds 6 seconds (4 after a short film) and is in every plan. A painted photo takes ${PHOTO_ENDINGS.join(" or ")}. The flat 2D view, GIFs and transparent videos end with the finished page.`,
   `- Wing: the plane carries ${DEFAULT_WING_TEXT} on its wing. wingText puts another line of at most ${WING_CHARACTERS} characters there, or nothing when it is empty; exporting that needs a Premium plan, and on other plans the wing keeps the address.`,
   `- Scene: scene (${SCENES.join(", ")}) is where the 3D pen view takes place and light (${LIGHTS.join(", ")}) is what lights it; board is the plain board without surroundings and ignores the light. ${PREMIUM_SCENES.join(", ")} needs a Premium plan to export; on other plans the studio films on the desk instead. The flat 2D view and GIFs show no scene.`,
-  `- Your own pen: penName puts a name of at most ${PEN_NAME_CHARACTERS} characters on the pen in the 3D pen view, in place of our mark, and penColor (#rrggbb) is the colour of its body; the tip and the ink keep theirs. ${NAMELESS_PENS.join(", ")} has no room for a name and takes only the colour. Exporting either needs a Premium plan; on other plans the studio writes with the standard pen.`,
+  `- Your own pen: penName puts a name of at most ${PEN_NAME_CHARACTERS} characters on the pen in the 3D pen view, in place of our mark, and penColor (#rrggbb) is the colour of its body; the tip and the ink keep theirs. ${NAMELESS_PENS.join(", ")} has no room for a name and takes only the colour. penBody "clear" makes the barrel of the ${CLEAR_PENS.join(", ")} clear plastic: the spring and the refill show, and the ink runs down as the film goes on. Exporting any of the three needs a Premium plan; on other plans the studio writes with the standard pen.`,
   `- Link size: a project link holds at most ${MAX_RECIPE_LINK_CHARS} encoded characters, about 1 MiB of typical code; photo paintings use a smaller budget and drop their finest strokes to fit.`,
   `- ${EXPORT_RULES}`,
   `- Drawings: SVG path data, drawn as pen lines in path order (fills are ignored); inks ${DRAW_COLOR_KEYS.join(", ")} or #rrggbb.`,
@@ -245,6 +247,10 @@ const createVideoShape = {
     .regex(HEX_COLOR)
     .optional()
     .describe('Colour of the pen itself in the 3D pen view as #rrggbb, such as a brand colour; the tip and the ink keep theirs. Without it the pen has the colour of its ink. Exporting it needs a Premium plan; on other plans the studio writes with the standard pen. The flat 2D view ignores it.'),
+  penBody: z
+    .enum(PEN_BODIES)
+    .optional()
+    .describe(`What the pen's barrel is made of in the 3D pen view: standard (default) or clear, a clear plastic ${CLEAR_PENS.join(", ")} with its spring and refill in sight, whose ink runs down as the film goes on, full before the first stroke and almost gone after the last. cameraShot closeup shows it best. Every other pen ignores it. Exporting clear needs a Premium plan; on other plans the studio writes with the standard pen. The flat 2D view ignores it.`),
   textScaleMultiplier: z
     .number()
     .min(TEXT_SCALE.min)
@@ -391,7 +397,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
         "Turns code or text into a Todrawn Scribe project: a video of a pen writing it out by hand. " +
         "Returns a link that opens the Scribe studio with the project loaded, where the person previews it and exports the MP4. " +
         "style sets the whole look under one name; the other look settings change it one by one. " +
-        "Optional segments give chosen passages their own speed, size, pen, pause, zoom or text style (bold, italic, underline, strike); pattern and density set the board; the margins and textScaleMultiplier set the page; cameraZoom, cameraTilt, cameraRotation and cameraShot set the 3D camera; scene and light put the film on a desk, a school board or in a notebook; penName and penColor make the pen the person's own; inkFinish writes it in gold leaf; ending raises the last words from the page as solid letters or folds the page into a paper plane with wingText on its wing. " +
+        "Optional segments give chosen passages their own speed, size, pen, pause, zoom or text style (bold, italic, underline, strike); pattern and density set the board; the margins and textScaleMultiplier set the page; cameraZoom, cameraTilt, cameraRotation and cameraShot set the 3D camera; scene and light put the film on a desk, a school board or in a notebook; penName and penColor make the pen the person's own, and penBody makes the ballpoint clear plastic; inkFinish writes it in gold leaf; ending raises the last words from the page as solid letters or folds the page into a paper plane with wingText on its wing. " +
         "Give the link to the person; the link itself is not a video file. It also returns a project id: scribe_export_video turns that into a file. " +
         EXPORT_RULES,
       inputSchema: createVideoShape,
@@ -440,7 +446,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
       title: "Create a Todrawn Scribe drawing video",
       description:
         "Turns a line drawing, given as SVG paths, into a Todrawn Scribe Draw project: a video of a pen drawing it stroke by stroke. " +
-        "Describe the subject as outlines and details, not filled shapes. style sets the whole look under one name; board pattern, density, the 3D camera (cameraZoom, cameraTilt, cameraRotation, cameraShot), the place it is filmed in (scene, light), a name and a colour for the pen (penName, penColor), gold leaf (inkFinish) and an ending that raises the lines from the page or folds it into a paper plane (ending, wingText) are optional. " +
+        "Describe the subject as outlines and details, not filled shapes. style sets the whole look under one name; board pattern, density, the 3D camera (cameraZoom, cameraTilt, cameraRotation, cameraShot), the place it is filmed in (scene, light), a name and a colour for the pen (penName, penColor), a clear barrel for the ballpoint (penBody), gold leaf (inkFinish) and an ending that raises the lines from the page or folds it into a paper plane (ending, wingText) are optional. " +
         "Returns a link that opens the Scribe studio with the drawing loaded, where the person previews it and exports the MP4, and a project id for scribe_export_video. " +
         EXPORT_RULES,
       inputSchema: createDrawingShape,
