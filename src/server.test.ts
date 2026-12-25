@@ -271,6 +271,28 @@ test("every film can end as a paper plane, with a line of text on its wing (#800
   assert.match(text(await client.callTool({ name: "scribe_limits", arguments: {} })), /carries todrawn\.com\/scribe on its wing[^\n]*24 characters[^\n]*Premium plan/);
 });
 
+test("every film can be written with a pen of the person's own (#802)", async () => {
+  const client = await connect();
+  const settings = async (name: string, args: object) => decodeLink(text(await client.callTool({ name, arguments: { ...args } }))).settings;
+  const mine = { penName: "Müller & Söhne", penColor: "#1c2b4f" };
+  assert.deepEqual(await settings("scribe_create_video", { text: "Hello", ...mine }), { penMotion: "living", ...mine });
+  assert.deepEqual(await settings("scribe_create_drawing", { paths: [{ d: "M0 0 L40 20" }], ...mine }), { penMotion: "living", ...mine });
+  // a style says nothing about whose pen it is
+  assert.deepEqual(await settings("scribe_create_video", { text: "Hello", style: "night", penName: "Zofia" }), {
+    penMotion: "living", ...STYLES.night, penName: "Zofia",
+  });
+  for (const wrong of [{ penName: "a name that is too long" }, { penName: "two\nlines" }, { penColor: "navy" }, { penColor: "#fff" }]) {
+    const answer = await client.callTool({ name: "scribe_create_video", arguments: { text: "x", ...wrong } });
+    assert.equal(answer.isError, true, JSON.stringify(wrong));
+  }
+  const { tools } = await client.listTools();
+  for (const name of ["scribe_create_video", "scribe_create_drawing", "scribe_paint_image"]) {
+    const takes = Object.keys(tools.find((tool) => tool.name === name)?.inputSchema.properties ?? {});
+    assert.deepEqual(["penName", "penColor"].filter((key) => !takes.includes(key)), [], name);
+  }
+  assert.match(text(await client.callTool({ name: "scribe_limits", arguments: {} })), /name of at most 20 characters on the pen[^\n]*chalk has no room[^\n]*Premium plan/);
+});
+
 test("every Scribe tool takes a whole look by name, and refuses others (#799)", async () => {
   const client = await connect();
   const settings = async (name: string, args: object) => decodeLink(text(await client.callTool({ name, arguments: { ...args } }))).settings;

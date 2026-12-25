@@ -141,13 +141,17 @@ export interface LinkSettings {
   scene?: (typeof SCENES)[number];
   /** The light over a scene; the plain board has its own. */
   light?: (typeof LIGHTS)[number];
+  /** A name on the pen in place of our mark; 3D pen view only, and not on chalk. Exporting it needs a Premium plan. */
+  penName?: string;
+  /** The colour of the pen's body as #rrggbb; without it the body has the ink's. 3D pen view only. Exporting it needs a Premium plan. */
+  penColor?: string;
   /** The pen leans after the hand. Every link this server makes is a new film, so all of them say so. */
   penMotion?: "living";
 }
 
 /** The settings of the 3D view alone, which every kind of project takes. */
 export const VIEW_KEYS = [
-  "cameraZoom", "cameraTilt", "cameraRotation", "cameraShot", "scene", "light",
+  "cameraZoom", "cameraTilt", "cameraRotation", "cameraShot", "scene", "light", "penName", "penColor",
 ] as const satisfies readonly (keyof LinkSettings)[];
 export type ViewSettings = Pick<LinkSettings, (typeof VIEW_KEYS)[number]>;
 

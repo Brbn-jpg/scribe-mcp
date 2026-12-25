@@ -89,6 +89,9 @@ export const RAISED_CHARACTERS = 24;
 /** What the paper plane carries on its wing, and the most characters of another text there (lib/scribe/looks.ts DEFAULT_WING_TEXT, WING_CHARACTERS). Only Premium exports another text. */
 export const DEFAULT_WING_TEXT = "todrawn.com/scribe";
 export const WING_CHARACTERS = 24;
+/** The most characters of a name on the pen, and the pens without a barrel to put it on (lib/scribe/looks.ts PEN_NAME_CHARACTERS, NAMELESS_PENS). Only Premium exports a name or a colour of the pen. */
+export const PEN_NAME_CHARACTERS = 20;
+export const NAMELESS_PENS = ["chalk"] as const satisfies readonly (typeof PENS)[number][];
 /** What the pen writes with (lib/scribe/looks.ts SCRIBE_FINISHES), and the part that needs a Premium plan (PREMIUM_FINISHES); on other plans the studio exports gold as a flat colour. */
 export const INK_FINISHES = ["ink", "gold"] as const;
 export const PREMIUM_FINISHES = ["gold"] as const;
