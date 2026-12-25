@@ -240,9 +240,35 @@ test("texts and drawings can stand up at the end, which a photo has too much on 
   const wrong = await client.callTool({ name: "scribe_create_video", arguments: { text: "x", ending: "fireworks" } });
   assert.equal(wrong.isError, true);
   const { tools } = await client.listTools();
-  const takes = (name: string) => "ending" in (tools.find((tool) => tool.name === name)?.inputSchema.properties ?? {});
-  assert.deepEqual(["scribe_create_video", "scribe_create_drawing", "scribe_paint_image"].map(takes), [true, true, false]);
+  const endings = (name: string) =>
+    (tools.find((tool) => tool.name === name)?.inputSchema.properties?.ending as { enum: string[] } | undefined)?.enum;
+  assert.deepEqual(["scribe_create_video", "scribe_create_drawing", "scribe_paint_image"].map(endings), [
+    ["none", "letters", "plane"],
+    ["none", "letters", "plane"],
+    ["none", "plane"],
+  ]);
   assert.match(text(await client.callTool({ name: "scribe_limits", arguments: {} })), /at most 24 characters[^\n]*needs a Premium plan/);
+});
+
+test("every film can end as a paper plane, with a line of text on its wing (#800)", async () => {
+  const client = await connect();
+  const settings = async (name: string, args: object) => decodeLink(text(await client.callTool({ name, arguments: { ...args } }))).settings;
+  assert.deepEqual(await settings("scribe_create_video", { text: "Hello", ending: "plane" }), { penMotion: "living", ending: "plane" });
+  assert.deepEqual(await settings("scribe_create_video", { text: "Hello", ending: "plane", wingText: "Do zobaczenia!" }), {
+    penMotion: "living", ending: "plane", wingText: "Do zobaczenia!",
+  });
+  // an empty text is a plain wing, not a missing setting
+  assert.deepEqual(await settings("scribe_create_drawing", { paths: [{ d: "M0 0 L40 20" }], ending: "plane", wingText: "" }), {
+    penMotion: "living", ending: "plane", wingText: "",
+  });
+  for (const wingText of ["a line that is too long for it", "two\nlines", "a\ttab"]) {
+    const wrong = await client.callTool({ name: "scribe_create_video", arguments: { text: "x", ending: "plane", wingText } });
+    assert.equal(wrong.isError, true, wingText);
+  }
+  const letters = await client.callTool({ name: "scribe_paint_image", arguments: { imagePath: "photo.png", ending: "letters" } });
+  assert.equal(letters.isError, true);
+  assert.match(text(letters), /ending/);
+  assert.match(text(await client.callTool({ name: "scribe_limits", arguments: {} })), /carries todrawn\.com\/scribe on its wing[^\n]*24 characters[^\n]*Premium plan/);
 });
 
 test("every Scribe tool takes a whole look by name, and refuses others (#799)", async () => {

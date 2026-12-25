@@ -9,6 +9,7 @@ import {
   CAMERA_TILTS,
   CAMERA_ZOOMS,
   COLOR_MODES,
+  DEFAULT_WING_TEXT,
   ENDINGS,
   FREE_FRAME_RATES,
   FREE_RESOLUTIONS,
@@ -30,6 +31,7 @@ import {
   DRAW_COLOR_KEYS,
   PATTERN_DENSITY,
   PENS,
+  PHOTO_ENDINGS,
   PREMIUM_FRAME_RATES,
   PREMIUM_RESOLUTIONS,
   PREMIUM_SCENES,
@@ -45,6 +47,7 @@ import {
   TEXT_STYLES,
   SPEED,
   TIMINGS,
+  WING_CHARACTERS,
 } from "./constants.ts";
 import { resolve } from "node:path";
 import { buildDrawingLink } from "./drawing.ts";
@@ -83,7 +86,8 @@ const LIMITS_TEXT = [
   `- Camera angle: cameraTilt (${CAMERA_TILTS[0]} to ${CAMERA_TILTS.at(-1)} degrees above the board in steps of 5, 40 is standard) and cameraRotation (${CAMERA_ROTATIONS[0]} to ${CAMERA_ROTATIONS.at(-1)} degrees in steps of 5, negative is left) apply to the 3D pen view only.`,
   `- Camera shot: cameraShot (${CAMERA_SHOTS.join(", ")}) is how the 3D camera moves: standard follows the pen, orbit slowly circles the page, closeup stays by the pen tip with the rest out of focus, crane comes down from above the page. Every shot ends with the whole page in the picture. ${PREMIUM_SHOTS.join(" and ")} need a Premium plan to export; on other plans the studio films with the standard camera instead. The flat 2D view, GIFs and transparent videos have no shots.`,
   `- Gold: inkFinish (${INK_FINISHES.join(", ")}) writes texts and drawings in gold leaf in place of their colours; a painted photo keeps its own. The leaf reads best with background "dark". Exporting it needs a Premium plan; on other plans, and in the flat 2D view, GIFs and transparent videos, gold is one flat colour.`,
-  `- Ending: ending (${ENDINGS.join(", ")}) is how a 3D film closes: none leaves the finished page, letters makes what is on the last page stand up from it as solid letters while the camera goes around them, which adds about 6 seconds. It takes a last page of at most ${RAISED_CHARACTERS} characters, or a drawing with about as much line; with more on it the film ends with the finished page. Exporting it needs a Premium plan; on other plans, and in the flat 2D view, GIFs and transparent videos, the film ends with the finished page too.`,
+  `- Ending: ending (${ENDINGS.join(", ")}) is how a 3D film closes: none leaves the finished page, letters makes what is on the last page stand up from it as solid letters while the camera goes around them, which adds about 6 seconds. It takes a last page of at most ${RAISED_CHARACTERS} characters, or a drawing with about as much line; with more on it the film ends with the finished page. Exporting letters needs a Premium plan; on other plans the film ends with the finished page too. plane folds the finished page, whatever is on it, into a paper plane that flies away, which adds 6 seconds (4 after a short film) and is in every plan. A painted photo takes ${PHOTO_ENDINGS.join(" or ")}. The flat 2D view, GIFs and transparent videos end with the finished page.`,
+  `- Wing: the plane carries ${DEFAULT_WING_TEXT} on its wing. wingText puts another line of at most ${WING_CHARACTERS} characters there, or nothing when it is empty; exporting that needs a Premium plan, and on other plans the wing keeps the address.`,
   `- Scene: scene (${SCENES.join(", ")}) is where the 3D pen view takes place and light (${LIGHTS.join(", ")}) is what lights it; board is the plain board without surroundings and ignores the light. ${PREMIUM_SCENES.join(", ")} needs a Premium plan to export; on other plans the studio films on the desk instead. The flat 2D view and GIFs show no scene.`,
   `- Link size: a project link holds at most ${MAX_RECIPE_LINK_CHARS} encoded characters, about 1 MiB of typical code; photo paintings use a smaller budget and drop their finest strokes to fit.`,
   `- ${EXPORT_RULES}`,
@@ -167,7 +171,13 @@ const createVideoShape = {
   ending: z
     .enum(ENDINGS)
     .optional()
-    .describe(`How the film closes in the 3D pen view: none (default, the finished page) or letters: what is on the last page stands up from it as solid letters and the camera goes around them, about 6 seconds more. Meant for titles and short openings: it takes a last page of at most ${RAISED_CHARACTERS} characters, or a drawing with about as much line, and with more on it the film ends as usual. Exporting it needs a Premium plan; on other plans, and in the flat 2D view, GIFs and transparent videos, the film ends with the finished page.`),
+    .describe(`How the film closes in the 3D pen view: none (default, the finished page), letters or plane. letters: what is on the last page stands up from it as solid letters and the camera goes around them, about 6 seconds more. Meant for titles and short openings: it takes a last page of at most ${RAISED_CHARACTERS} characters, or a drawing with about as much line, and with more on it the film ends as usual. Exporting letters needs a Premium plan; on other plans the film ends with the finished page. plane: the finished page folds itself into a paper plane with a line of text on its wing (wingText) and flies away, 6 seconds more or 4 after a short film; it takes any page and is in every plan. The flat 2D view, GIFs and transparent videos end with the finished page.`),
+  wingText: z
+    .string()
+    .max(WING_CHARACTERS)
+    .regex(/^[\S ]*$/u, "one line, without tabs or line breaks")
+    .optional()
+    .describe(`With ending "plane": what is written on its wing, one line of at most ${WING_CHARACTERS} characters; an empty string leaves the wing plain. Default: ${DEFAULT_WING_TEXT}. Exporting a text of your own, or a plain wing, needs a Premium plan; on other plans the wing carries the default.`),
   timing: z.enum(TIMINGS).optional().describe("reading: paced by words per second (default); pen: paced by pen travel."),
   readingWps: z
     .number()
@@ -251,6 +261,7 @@ const SETTING_KEYS = [
   "solidColor",
   "inkFinish",
   "ending",
+  "wingText",
   "timing",
   "readingWps",
   "speedMultiplier",
@@ -271,10 +282,10 @@ const SETTING_KEYS = [
 
 /** The settings a drawing takes, and the ones a painted photo does. */
 const DRAWING_SETTING_KEYS = [
-  "background", "pen", "inkFinish", "ending", "speedMultiplier", "resolution", "fps", "pattern", "density", ...VIEW_KEYS, "clipLimitSeconds",
+  "background", "pen", "inkFinish", "ending", "wingText", "speedMultiplier", "resolution", "fps", "pattern", "density", ...VIEW_KEYS, "clipLimitSeconds",
 ] as const satisfies readonly (keyof LinkSettings)[];
 const PHOTO_SETTING_KEYS = [
-  "background", "pen", "speedMultiplier", "pattern", "density", ...VIEW_KEYS, "clipLimitSeconds",
+  "background", "pen", "ending", "wingText", "speedMultiplier", "pattern", "density", ...VIEW_KEYS, "clipLimitSeconds",
 ] as const satisfies readonly (keyof LinkSettings)[];
 
 const localeSchema = createVideoShape.locale;
@@ -307,6 +318,7 @@ const createDrawingShape = {
   pen: createVideoShape.pen,
   inkFinish: createVideoShape.inkFinish,
   ending: createVideoShape.ending,
+  wingText: createVideoShape.wingText,
   speedMultiplier: createVideoShape.speedMultiplier,
   resolution: createVideoShape.resolution,
   fps: createVideoShape.fps,
@@ -330,6 +342,11 @@ const paintImageShape = {
   pen: createVideoShape.pen.describe("Pen width shapes the painting: fineliner (default) is the finest, marker the boldest. Chalk draws a grainy chalk line and is meant for background: \"dark\"."),
   style: createVideoShape.style.describe(`${createVideoShape.style.description} On a painted photo it sets only the place, the camera, the board and its pattern: the photo keeps its colours and its pen.`),
   background: createVideoShape.background,
+  ending: z
+    .enum(PHOTO_ENDINGS)
+    .optional()
+    .describe("How the film closes in the 3D pen view: none (default, the finished painting) or plane: the painted page folds itself into a paper plane with a line of text on its wing (wingText) and flies away, about 6 seconds more. It is in every plan. The flat 2D view, GIFs and transparent videos end with the finished painting."),
+  wingText: createVideoShape.wingText,
   speedMultiplier: createVideoShape.speedMultiplier,
   pattern: createVideoShape.pattern,
   density: createVideoShape.density,
@@ -363,7 +380,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
         "Turns code or text into a Todrawn Scribe project: a video of a pen writing it out by hand. " +
         "Returns a link that opens the Scribe studio with the project loaded, where the person previews it and exports the MP4. " +
         "style sets the whole look under one name; the other look settings change it one by one. " +
-        "Optional segments give chosen passages their own speed, size, pen, pause, zoom or text style (bold, italic, underline, strike); pattern and density set the board; the margins and textScaleMultiplier set the page; cameraZoom, cameraTilt, cameraRotation and cameraShot set the 3D camera; scene and light put the film on a desk, a school board or in a notebook; inkFinish writes it in gold leaf; ending raises the last words from the page as solid letters. " +
+        "Optional segments give chosen passages their own speed, size, pen, pause, zoom or text style (bold, italic, underline, strike); pattern and density set the board; the margins and textScaleMultiplier set the page; cameraZoom, cameraTilt, cameraRotation and cameraShot set the 3D camera; scene and light put the film on a desk, a school board or in a notebook; inkFinish writes it in gold leaf; ending raises the last words from the page as solid letters or folds the page into a paper plane with wingText on its wing. " +
         "Give the link to the person; the link itself is not a video file. It also returns a project id: scribe_export_video turns that into a file. " +
         EXPORT_RULES,
       inputSchema: createVideoShape,
@@ -412,7 +429,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
       title: "Create a Todrawn Scribe drawing video",
       description:
         "Turns a line drawing, given as SVG paths, into a Todrawn Scribe Draw project: a video of a pen drawing it stroke by stroke. " +
-        "Describe the subject as outlines and details, not filled shapes. style sets the whole look under one name; board pattern, density, the 3D camera (cameraZoom, cameraTilt, cameraRotation, cameraShot), the place it is filmed in (scene, light), gold leaf (inkFinish) and an ending that raises the lines from the page (ending) are optional. " +
+        "Describe the subject as outlines and details, not filled shapes. style sets the whole look under one name; board pattern, density, the 3D camera (cameraZoom, cameraTilt, cameraRotation, cameraShot), the place it is filmed in (scene, light), gold leaf (inkFinish) and an ending that raises the lines from the page or folds it into a paper plane (ending, wingText) are optional. " +
         "Returns a link that opens the Scribe studio with the drawing loaded, where the person previews it and exports the MP4, and a project id for scribe_export_video. " +
         EXPORT_RULES,
       inputSchema: createDrawingShape,
@@ -459,6 +476,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
       description:
         "Paints a local photo or picture (PNG or JPEG) as a Todrawn Scribe drawing: an underpaint first, then thousands of coloured pen strokes, " +
         "replayed by the pen as a video. The image is processed on this machine and never uploaded; the returned link carries only the strokes. " +
+        "ending can fold the finished painting into a paper plane that flies away. " +
         "Also returns a project id for scribe_export_video. " +
         `${CLIP_LIMIT_RULE} ` +
         EXPORT_RULES,

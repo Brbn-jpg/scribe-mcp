@@ -80,10 +80,15 @@ export const PREMIUM_SCENES = ["notebook"] as const;
 export const CAMERA_SHOTS = ["standard", "orbit", "closeup", "crane"] as const;
 export const PREMIUM_SHOTS = ["closeup", "crane"] as const;
 /** How a 3D film closes (lib/scribe/looks.ts SCRIBE_ENDINGS), and the endings that need a Premium plan (PREMIUM_ENDINGS); on other plans the film ends with the finished page. */
-export const ENDINGS = ["none", "letters"] as const;
+export const ENDINGS = ["none", "letters", "plane"] as const;
 export const PREMIUM_ENDINGS = ["letters"] as const;
+/** The endings a painted photo has: it has far too many lines for letters. */
+export const PHOTO_ENDINGS = ["none", "plane"] as const;
 /** The most characters on the last page that can stand up from it (lib/scribe/ending.ts RAISED_CHARACTERS). */
 export const RAISED_CHARACTERS = 24;
+/** What the paper plane carries on its wing, and the most characters of another text there (lib/scribe/looks.ts DEFAULT_WING_TEXT, WING_CHARACTERS). Only Premium exports another text. */
+export const DEFAULT_WING_TEXT = "todrawn.com/scribe";
+export const WING_CHARACTERS = 24;
 /** What the pen writes with (lib/scribe/looks.ts SCRIBE_FINISHES), and the part that needs a Premium plan (PREMIUM_FINISHES); on other plans the studio exports gold as a flat colour. */
 export const INK_FINISHES = ["ink", "gold"] as const;
 export const PREMIUM_FINISHES = ["gold"] as const;

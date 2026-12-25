@@ -104,6 +104,8 @@ export interface LinkSettings {
   inkFinish?: (typeof INK_FINISHES)[number];
   /** How the film closes; 3D pen view only. Letters that stand up need a Premium plan to export, and a last page with little on it. */
   ending?: (typeof ENDINGS)[number];
+  /** What the paper plane carries on its wing instead of our address; "" leaves the wing empty. Exporting it needs a Premium plan. */
+  wingText?: string;
   pen?: "ballpoint" | "fountain" | "marker" | "fineliner" | "pencil" | "chalk" | "brush";
   /** Handwriting for text mode: classic (default), print or serif. */
   hand?: "classic" | "print" | "serif";

@@ -27,7 +27,7 @@ export interface DrawingInput {
   /** "minX minY width height" framing the drawing; defaults to the paths' bounding box. */
   viewBox?: string;
   aspect?: Aspect;
-  settings?: Pick<LinkSettings, "background" | "pen" | "inkFinish" | "ending" | "speedMultiplier" | "resolution" | "fps" | "pattern" | "density" | "clipLimitSeconds"> & ViewSettings;
+  settings?: Pick<LinkSettings, "background" | "pen" | "inkFinish" | "ending" | "wingText" | "speedMultiplier" | "resolution" | "fps" | "pattern" | "density" | "clipLimitSeconds"> & ViewSettings;
   locale?: Locale;
   baseUrl?: string;
 }
