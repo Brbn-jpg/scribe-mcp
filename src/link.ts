@@ -5,6 +5,7 @@ import {
   BOARD_COLOR,
   type BOARD_PATTERNS,
   type CAMERA_ROTATIONS,
+  type CAMERA_SHOTS,
   type CAMERA_TILTS,
   type CAMERA_ZOOMS,
   type CLIP_LIMITS,
@@ -124,6 +125,8 @@ export interface LinkSettings {
   cameraTilt?: CameraTilt;
   /** Camera rotation in degrees, -45 (left) to 45 (right); 3D pen view only. */
   cameraRotation?: CameraRotation;
+  /** How the camera moves; 3D pen view only. The close-up and the crane need a Premium plan to export. */
+  cameraShot?: (typeof CAMERA_SHOTS)[number];
   /** Where the film takes place; 3D pen view only. The notebook needs a Premium plan to export. */
   scene?: (typeof SCENES)[number];
   /** The light over a scene; the plain board has its own. */
@@ -133,7 +136,9 @@ export interface LinkSettings {
 }
 
 /** The settings of the 3D view alone, which every kind of project takes. */
-export const VIEW_KEYS = ["cameraZoom", "cameraTilt", "cameraRotation", "scene", "light"] as const satisfies readonly (keyof LinkSettings)[];
+export const VIEW_KEYS = [
+  "cameraZoom", "cameraTilt", "cameraRotation", "cameraShot", "scene", "light",
+] as const satisfies readonly (keyof LinkSettings)[];
 export type ViewSettings = Pick<LinkSettings, (typeof VIEW_KEYS)[number]>;
 
 /** The keys of `from` that were given. */

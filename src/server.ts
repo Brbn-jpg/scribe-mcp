@@ -5,6 +5,7 @@ import {
   BACKGROUND_PATTERN,
   BOARD_PATTERNS,
   CAMERA_ROTATIONS,
+  CAMERA_SHOTS,
   CAMERA_TILTS,
   CAMERA_ZOOMS,
   COLOR_MODES,
@@ -30,6 +31,7 @@ import {
   PREMIUM_FRAME_RATES,
   PREMIUM_RESOLUTIONS,
   PREMIUM_SCENES,
+  PREMIUM_SHOTS,
   READING_WPS,
   RESOLUTIONS,
   SCENES,
@@ -73,6 +75,7 @@ const LIMITS_TEXT = [
   `- Board: pattern ${BOARD_PATTERNS.join(", ")}; density is the spacing of the marks, ${PATTERN_DENSITY.min} to ${PATTERN_DENSITY.max}, even numbers.`,
   `- Camera: cameraZoom frames the 3D pen view at ${CAMERA_ZOOMS.join(", ")} percent (the flat 2D view ignores it); a passage's zoom works in both views.`,
   `- Camera angle: cameraTilt (${CAMERA_TILTS[0]} to ${CAMERA_TILTS.at(-1)} degrees above the board in steps of 5, 40 is standard) and cameraRotation (${CAMERA_ROTATIONS[0]} to ${CAMERA_ROTATIONS.at(-1)} degrees in steps of 5, negative is left) apply to the 3D pen view only.`,
+  `- Camera shot: cameraShot (${CAMERA_SHOTS.join(", ")}) is how the 3D camera moves: standard follows the pen, orbit slowly circles the page, closeup stays by the pen tip with the rest out of focus, crane comes down from above the page. Every shot ends with the whole page in the picture. ${PREMIUM_SHOTS.join(" and ")} need a Premium plan to export; on other plans the studio films with the standard camera instead. The flat 2D view, GIFs and transparent videos have no shots.`,
   `- Scene: scene (${SCENES.join(", ")}) is where the 3D pen view takes place and light (${LIGHTS.join(", ")}) is what lights it; board is the plain board without surroundings and ignores the light. ${PREMIUM_SCENES.join(", ")} needs a Premium plan to export; on other plans the studio films on the desk instead. The flat 2D view and GIFs show no scene.`,
   `- Link size: a project link holds at most ${MAX_RECIPE_LINK_CHARS} encoded characters, about 1 MiB of typical code; photo paintings use a smaller budget and drop their finest strokes to fit.`,
   `- ${EXPORT_RULES}`,
@@ -183,6 +186,10 @@ const createVideoShape = {
   cameraRotation: literalUnion(CAMERA_ROTATIONS)
     .optional()
     .describe(`Camera rotation around the board in degrees: ${CAMERA_ROTATIONS.join(", ")}. 0 looks straight on, negative moves the camera to the left of the board, positive to the right. Applies to the 3D pen view only (its preview and its export); the flat 2D view ignores it.`),
+  cameraShot: z
+    .enum(CAMERA_SHOTS)
+    .optional()
+    .describe("How the 3D camera moves: standard (default, follows the pen), orbit (circles the page slowly), closeup (stays by the pen tip, the rest out of focus) or crane (comes down from above the page). Every shot ends with the whole page in the picture; cameraZoom, cameraTilt and cameraRotation work on top of it. closeup and crane need a Premium plan to export; on other plans the studio films with the standard camera. The flat 2D view ignores it."),
   scene: z
     .enum(SCENES)
     .optional()
@@ -315,7 +322,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
       description:
         "Turns code or text into a Todrawn Scribe project: a video of a pen writing it out by hand. " +
         "Returns a link that opens the Scribe studio with the project loaded, where the person previews it and exports the MP4. " +
-        "Optional segments give chosen passages their own speed, size, pen, pause, zoom or text style (bold, italic, underline, strike); pattern and density set the board; the margins and textScaleMultiplier set the page; cameraZoom, cameraTilt and cameraRotation set the 3D camera; scene and light put the film on a desk, a school board or in a notebook. " +
+        "Optional segments give chosen passages their own speed, size, pen, pause, zoom or text style (bold, italic, underline, strike); pattern and density set the board; the margins and textScaleMultiplier set the page; cameraZoom, cameraTilt, cameraRotation and cameraShot set the 3D camera; scene and light put the film on a desk, a school board or in a notebook. " +
         "Give the link to the person; the link itself is not a video file. It also returns a project id: scribe_export_video turns that into a file. " +
         EXPORT_RULES,
       inputSchema: createVideoShape,
@@ -367,7 +374,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
       title: "Create a Todrawn Scribe drawing video",
       description:
         "Turns a line drawing, given as SVG paths, into a Todrawn Scribe Draw project: a video of a pen drawing it stroke by stroke. " +
-        "Describe the subject as outlines and details, not filled shapes. Board pattern, density, the 3D camera (cameraZoom, cameraTilt, cameraRotation) and the place it is filmed in (scene, light) are optional. " +
+        "Describe the subject as outlines and details, not filled shapes. Board pattern, density, the 3D camera (cameraZoom, cameraTilt, cameraRotation, cameraShot) and the place it is filmed in (scene, light) are optional. " +
         "Returns a link that opens the Scribe studio with the drawing loaded, where the person previews it and exports the MP4, and a project id for scribe_export_video. " +
         EXPORT_RULES,
       inputSchema: createDrawingShape,

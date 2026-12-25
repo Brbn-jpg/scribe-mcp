@@ -76,6 +76,9 @@ export const SCENES = ["board", "desk", "classroom", "notebook"] as const;
 export const LIGHTS = ["window", "sunset", "lamp", "studio"] as const;
 /** The part of those scenes that needs a Premium plan (lib/scribe/looks.ts PREMIUM_SCENES); on other plans the studio films on the desk instead. */
 export const PREMIUM_SCENES = ["notebook"] as const;
+/** How the 3D camera moves (lib/scribe/looks.ts SCRIBE_SHOTS), and the shots that need a Premium plan (PREMIUM_SHOTS); on other plans the studio films with the standard camera instead. */
+export const CAMERA_SHOTS = ["standard", "orbit", "closeup", "crane"] as const;
+export const PREMIUM_SHOTS = ["closeup", "crane"] as const;
 /** Per-passage segment ranges (lib/scribe/segments.ts SEGMENT_LIMITS, MAX_SEGMENTS). */
 export const SEGMENT_LIMITS = {
   speed: [0.5, 2],
