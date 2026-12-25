@@ -53,9 +53,9 @@ Then ask, for example: "Make a vertical Scribe video of the function I just wrot
 
 | Tool | What it does |
 |---|---|
-| `scribe_create_video` | Takes `text` and optionally `language`, `aspect`, look and pacing settings (including board `pattern`, `density`, the 3D camera `cameraZoom`, `cameraTilt`, `cameraRotation` and `cameraShot`, the `scene` and `light` of the film, and gold leaf with `inkFinish`), `segments` and `locale`. Returns the studio link and a project id. |
-| `scribe_create_drawing` | Takes `paths` (SVG path data plus an optional ink colour each) and optionally `viewBox`, `aspect`, look settings (including `pattern`, `density`, the 3D camera `cameraZoom`, `cameraTilt`, `cameraRotation` and `cameraShot`, `scene` and `light`, and gold leaf with `inkFinish`) and `locale`. Curves and arcs are flattened; the pen draws the paths in order. Returns the studio link and a project id. |
-| `scribe_paint_image` | Takes `imagePath` (a local PNG or JPEG) and optionally `aspect`, `detail` (low, medium, high), `pen`, `background`, `speedMultiplier`, `pattern`, `density`, `cameraZoom`, `cameraTilt`, `cameraRotation`, `cameraShot`, `scene`, `light` and `locale`. Paints the photo into up to ~2800 coloured strokes (an underpaint, then detail) and returns the studio link and a project id. |
+| `scribe_create_video` | Takes `text` and optionally `language`, `aspect`, a `style` (a whole look by name), look and pacing settings (including board `pattern`, `density`, the 3D camera `cameraZoom`, `cameraTilt`, `cameraRotation` and `cameraShot`, the `scene` and `light` of the film, and gold leaf with `inkFinish`), `segments` and `locale`. Returns the studio link and a project id. |
+| `scribe_create_drawing` | Takes `paths` (SVG path data plus an optional ink colour each) and optionally `viewBox`, `aspect`, a `style`, look settings (including `pattern`, `density`, the 3D camera `cameraZoom`, `cameraTilt`, `cameraRotation` and `cameraShot`, `scene` and `light`, and gold leaf with `inkFinish`) and `locale`. Curves and arcs are flattened; the pen draws the paths in order. Returns the studio link and a project id. |
+| `scribe_paint_image` | Takes `imagePath` (a local PNG or JPEG) and optionally `aspect`, `detail` (low, medium, high), `style`, `pen`, `background`, `speedMultiplier`, `pattern`, `density`, `cameraZoom`, `cameraTilt`, `cameraRotation`, `cameraShot`, `scene`, `light` and `locale`. Paints the photo into up to ~2800 coloured strokes (an underpaint, then detail) and returns the studio link and a project id. |
 | `scribe_export_video` | Takes a `project` id (or a studio `link`) and optionally `format` (mp4, gif, webm, webm-alpha), `resolution`, `fps`, `view` (3d or 2d), `endCard` and `outputPath`. Renders the video on this machine, counts it as one export and returns the path of the file. |
 | `scribe_export_status` | Says how many exports are left today, which browser would render and where files go. Spends nothing. |
 | `scribe_install_browser` | Downloads Chrome for Testing (about 200 MB) after you agree, for a machine without a browser. |
@@ -71,7 +71,21 @@ Then ask, for example: "Make a vertical Scribe video of the function I just wrot
 | `board_update` | Takes `boardId` and `updates` (`id` plus the fields to change). |
 | `board_delete` | Takes `boardId` and `ids`. Attached connectors go with their elements. |
 
-## Segments, pattern, camera and scene
+## Styles, segments, pattern, camera and scene
+
+`style` is the quickest way to a good-looking video: one name sets `scene`, `light`, `cameraShot`, `background`, `pattern`, `pen` and the ink together. Any of these given in the same call wins over the style, and a `solidColor` or `colorMode` also takes the gold of `invitation` off.
+
+| Style | Look |
+|---|---|
+| `classic` | The default: syntax colours on the plain dark board |
+| `morning` | A blue ballpoint on paper, on a desk in daylight, with a slow orbit |
+| `lesson` | Chalk on a green school board |
+| `whiteboard` | A marker on a whiteboard |
+| `night` | A fountain pen under a desk lamp, close to the nib |
+| `invitation` | Gold leaf on black paper under a lamp, with a crane shot |
+| `notebook` | A pencil in a spiral notebook |
+
+`night`, `invitation` and `notebook` have a part that needs a Premium plan to export. On other plans the studio replaces that part (the standard camera, flat gold, the desk) and keeps the rest. A drawing keeps the colours of its paths, and a painted photo also its pen.
 
 `scribe_create_video` accepts `segments`: up to 500 passages that each get their own `speed` (0.5 to 2), glyph `size` (0.6 to 2), `pen`, `pauseAfter` (0 to 3 seconds) or `zoom` (a 1 to 2.5 camera punch-in while that passage is written). A passage can also be `bold`, `italic`, `underline` or `strike` (`true`), alone or together, in prose and in code: the pen writes it heavier or slanted, and draws the line under or through it by hand right after the words. A passage is selected in one of two ways, never both:
 
@@ -154,7 +168,7 @@ The board tools do send data: they talk to the Todrawn API with your token. Boar
 Previewing is free and needs no account. Exporting, in the studio or with `scribe_export_video`, needs a free Todrawn account:
 
 - **Free:** 5 exports per UTC day; every video ends with a "Made with Todrawn Scribe" card; up to 1080p at 30 fps.
-- **Premium:** unlimited exports; the card is optional; also 2160p (4K), 60 fps, WebM with a transparent background, a board of any colour, and the notebook scene.
+- **Premium:** unlimited exports; the card is optional; also 2160p (4K), 60 fps, WebM with a transparent background, a board of any colour, the notebook scene, the close-up and crane shots, and gold leaf.
 
 Input is capped at 1 MiB and 5000 lines. A clip that would run past 180 s is drawn faster to fit; `clipLimitSeconds` raises that to 300 or 600.
 

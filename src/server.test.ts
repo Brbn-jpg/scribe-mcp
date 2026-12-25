@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { inflateRawSync } from "node:zlib";
+import { STYLE_NAMES, STYLES } from "./constants.ts";
 import { createScribeServer } from "./server.ts";
 
 async function connect() {
@@ -227,6 +228,31 @@ test("texts and drawings can be written in gold, and a photo keeps its colours (
   const takes = (name: string) => "inkFinish" in (tools.find((tool) => tool.name === name)?.inputSchema.properties ?? {});
   assert.deepEqual(["scribe_create_video", "scribe_create_drawing", "scribe_paint_image"].map(takes), [true, true, false]);
   assert.match(text(await client.callTool({ name: "scribe_limits", arguments: {} })), /gold leaf in place of their colours[^\n]*needs a Premium plan/);
+});
+
+test("every Scribe tool takes a whole look by name, and refuses others (#799)", async () => {
+  const client = await connect();
+  const settings = async (name: string, args: object) => decodeLink(text(await client.callTool({ name, arguments: { ...args } }))).settings;
+  assert.deepEqual(await settings("scribe_create_video", { text: "abc", style: "lesson" }), { penMotion: "living", ...STYLES.lesson });
+  // what is given next to it wins
+  assert.deepEqual(await settings("scribe_create_video", { text: "abc", style: "invitation", light: "sunset", solidColor: "#ff0066", fps: 24 }), {
+    ...STYLES.invitation, penMotion: "living", light: "sunset", colorMode: "solid", solidColor: "#ff0066", inkFinish: "ink", fps: 24,
+  });
+  // a drawing keeps the colours of its paths
+  const { colorMode, solidColor, ...drawn } = STYLES.morning;
+  assert.deepEqual([colorMode, solidColor], ["solid", "#1d3fbf"]);
+  assert.deepEqual(
+    await settings("scribe_create_drawing", { paths: [{ d: "M0 0 L40 20", color: "red" }], style: "morning", pattern: "grid" }),
+    { penMotion: "living", ...drawn, pattern: "grid" },
+  );
+  const wrong = await client.callTool({ name: "scribe_create_video", arguments: { text: "x", style: "neon" } });
+  assert.equal(wrong.isError, true);
+  const { tools } = await client.listTools();
+  for (const name of ["scribe_create_video", "scribe_create_drawing", "scribe_paint_image"]) {
+    const style = tools.find((tool) => tool.name === name)?.inputSchema.properties?.style as { enum?: string[] } | undefined;
+    assert.deepEqual(style?.enum, STYLE_NAMES, name);
+  }
+  assert.match(text(await client.callTool({ name: "scribe_limits", arguments: {} })), /night, invitation, notebook have a part that needs a Premium plan/);
 });
 
 test("scribe_limits mentions segments, patterns, camera and the link size", async () => {

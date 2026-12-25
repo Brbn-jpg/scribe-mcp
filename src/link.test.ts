@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomBytes } from "node:crypto";
 import { inflateRawSync } from "node:zlib";
-import { MAX_INPUT_BYTES, MAX_LINES, MAX_SEGMENTS } from "./constants.ts";
-import { buildRecipeLink, LinkError, resolveLanguage } from "./link.ts";
+import { MAX_INPUT_BYTES, MAX_LINES, MAX_SEGMENTS, PREMIUM_FINISHES, PREMIUM_SCENES, PREMIUM_SHOTS, PREMIUM_STYLES, STYLE_NAMES, STYLES } from "./constants.ts";
+import { buildRecipeLink, LinkError, type LinkSettings, resolveLanguage, withStyle } from "./link.ts";
 
 function decode(url: string): unknown {
   const payload = new URL(url).hash.replace(/^#r=/, "");
@@ -191,4 +191,48 @@ test("splits a board colour into the colour and the ink that reads on it (#693)"
   assert.deepEqual(settings("#ffd84d"), { penMotion: "living", background: "paper", boardColor: "#ffd84d" });
   assert.deepEqual(settings("paper"), { penMotion: "living", background: "paper" });
   assert.throws(() => settings("sepia"), (error: unknown) => error instanceof LinkError && /#rrggbb/.test(error.message));
+});
+
+test("a style fills in the look, and a setting that was given wins over it (#799)", () => {
+  assert.deepEqual(withStyle(undefined, { pen: "chalk", scene: undefined }), { pen: "chalk" });
+  assert.deepEqual(withStyle("morning", {}), STYLES.morning);
+  assert.deepEqual(withStyle("lesson", { pen: "brush", light: "sunset", hand: "print", scene: undefined }), {
+    ...STYLES.lesson,
+    pen: "brush",
+    light: "sunset",
+    hand: "print",
+  });
+  assert.equal(withStyle("whiteboard", { background: "#24483a" }).background, "#24483a");
+});
+
+test("a colour that was asked for is written in ink, over a style in gold too (#799)", () => {
+  const ink = (style: "invitation" | "lesson" | "morning", settings: LinkSettings) => {
+    const { colorMode, solidColor, inkFinish } = withStyle(style, settings);
+    return [colorMode, solidColor, inkFinish];
+  };
+  assert.deepEqual(ink("invitation", {}), [undefined, undefined, "gold"]);
+  assert.deepEqual(ink("invitation", { solidColor: "#ff0066" }), ["solid", "#ff0066", "ink"]);
+  assert.deepEqual(ink("invitation", { colorMode: "syntax" }), ["syntax", undefined, "ink"]);
+  assert.deepEqual(ink("lesson", { solidColor: "#ffd84d" }), ["solid", "#ffd84d", "ink"]);
+  assert.deepEqual(ink("morning", { colorMode: "syntax" }), ["syntax", undefined, "ink"]);
+  assert.deepEqual(ink("morning", { colorMode: "solid" }), ["solid", "#1d3fbf", "ink"]);
+  assert.deepEqual(ink("morning", { solidColor: "#ff0066", inkFinish: "gold" }), ["solid", "#ff0066", "gold"]);
+});
+
+test("a style leaves a drawing its colours, and a painted photo also its pen (#799)", () => {
+  const { colorMode, solidColor, ...drawn } = STYLES.night;
+  const { pen, inkFinish, ...place } = drawn;
+  assert.deepEqual(withStyle("night", {}, "drawing"), drawn);
+  assert.deepEqual(withStyle("night", {}, "photo"), place);
+  assert.equal(withStyle("night", { pen: "marker" }, "photo").pen, "marker");
+  assert.deepEqual([colorMode, solidColor, pen, inkFinish], ["solid", "#1b2440", "fountain", "ink"]);
+});
+
+test("names the styles whose look a plan without Premium does not export whole (#799)", () => {
+  const has = (list: readonly string[], value: string) => list.includes(value);
+  const premium = STYLE_NAMES.filter((name) => {
+    const look = STYLES[name];
+    return has(PREMIUM_SCENES, look.scene) || has(PREMIUM_SHOTS, look.cameraShot) || has(PREMIUM_FINISHES, look.inkFinish);
+  });
+  assert.deepEqual(premium, [...PREMIUM_STYLES]);
 });

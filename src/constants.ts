@@ -82,6 +82,20 @@ export const PREMIUM_SHOTS = ["closeup", "crane"] as const;
 /** What the pen writes with (lib/scribe/looks.ts SCRIBE_FINISHES), and the part that needs a Premium plan (PREMIUM_FINISHES); on other plans the studio exports gold as a flat colour. */
 export const INK_FINISHES = ["ink", "gold"] as const;
 export const PREMIUM_FINISHES = ["gold"] as const;
+/** Whole looks under one name, and the settings each one sets (lib/scribe/styles.ts). */
+export const STYLES = {
+  classic: { scene: "board", cameraShot: "standard", background: "dark", pattern: "dots", pen: "ballpoint", colorMode: "syntax", inkFinish: "ink" },
+  morning: { scene: "desk", light: "window", cameraShot: "orbit", background: "paper", pattern: "dots", pen: "ballpoint", colorMode: "solid", solidColor: "#1d3fbf", inkFinish: "ink" },
+  lesson: { scene: "classroom", light: "window", cameraShot: "standard", background: "dark", pattern: "blank", pen: "chalk", colorMode: "syntax", inkFinish: "ink" },
+  whiteboard: { scene: "classroom", light: "studio", cameraShot: "standard", background: "paper", pattern: "blank", pen: "marker", colorMode: "syntax", inkFinish: "ink" },
+  night: { scene: "desk", light: "lamp", cameraShot: "closeup", background: "paper", pattern: "blank", pen: "fountain", colorMode: "solid", solidColor: "#1b2440", inkFinish: "ink" },
+  invitation: { scene: "desk", light: "lamp", cameraShot: "crane", background: "dark", pattern: "blank", pen: "fountain", inkFinish: "gold" },
+  notebook: { scene: "notebook", light: "studio", cameraShot: "standard", background: "paper", pattern: "grid", pen: "pencil", colorMode: "solid", solidColor: "#23211c", inkFinish: "ink" },
+} as const;
+export type Style = keyof typeof STYLES;
+export const STYLE_NAMES = Object.keys(STYLES) as [Style, ...Style[]];
+/** The styles with a part that needs a Premium plan (lib/scribe/styles.ts isPremiumStyle); on other plans the studio replaces that part. */
+export const PREMIUM_STYLES = ["night", "invitation", "notebook"] as const satisfies readonly Style[];
 /** Per-passage segment ranges (lib/scribe/segments.ts SEGMENT_LIMITS, MAX_SEGMENTS). */
 export const SEGMENT_LIMITS = {
   speed: [0.5, 2],

@@ -16,6 +16,7 @@ import {
   type Locale,
   type RESOLUTIONS,
   type SCENES,
+  type Style,
   LANGUAGES,
   LOCALE_PATH_PREFIXES,
   MAX_INPUT_BYTES,
@@ -24,6 +25,7 @@ import {
   MAX_RECIPE_LINK_CHARS,
   MAX_RECIPE_LINK_JSON_BYTES,
   RECIPE_LINK_VERSION,
+  STYLES,
 } from "./constants.ts";
 import { LinkError } from "./link-error.ts";
 import { resolveSegments, type SegmentInput } from "./segments.ts";
@@ -147,6 +149,29 @@ export type ViewSettings = Pick<LinkSettings, (typeof VIEW_KEYS)[number]>;
 /** The keys of `from` that were given. */
 export function given<T extends object, K extends keyof T>(from: T, keys: readonly K[]): Pick<T, K> {
   return Object.fromEntries(keys.flatMap((key) => (from[key] === undefined ? [] : [[key, from[key]]]))) as Pick<T, K>;
+}
+
+/**
+ * The settings of a style with the given ones over it: a setting that was asked for always wins.
+ * A colour is a choice against the style's own ink, so it takes the style's gold off as well, and
+ * a colour without a mode means one colour. The studio's rules hold for the rest: a drawing keeps
+ * its colours, and a painted photo also its pen (lib/scribe/styles.ts styleSettings).
+ */
+export function withStyle(style: Style | undefined, settings: LinkSettings, on: "text" | "drawing" | "photo" = "text"): LinkSettings {
+  const asked = given(settings, Object.keys(settings) as (keyof LinkSettings)[]);
+  if (style === undefined) return asked;
+  const { colorMode, solidColor, pen, inkFinish, ...place }: LinkSettings = STYLES[style];
+  if (on === "photo") return { ...place, ...asked };
+  if (on === "drawing") return { ...place, pen, inkFinish, ...asked };
+  if (asked.colorMode === undefined && asked.solidColor === undefined) return { ...STYLES[style], ...asked };
+  return {
+    ...place,
+    pen,
+    inkFinish: "ink",
+    colorMode: asked.solidColor === undefined ? colorMode : "solid",
+    ...(asked.colorMode === "syntax" ? {} : { solidColor }),
+    ...asked,
+  };
 }
 
 export interface LinkInput {

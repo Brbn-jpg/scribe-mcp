@@ -33,10 +33,12 @@ import {
   PREMIUM_RESOLUTIONS,
   PREMIUM_SCENES,
   PREMIUM_SHOTS,
+  PREMIUM_STYLES,
   READING_WPS,
   RESOLUTIONS,
   SCENES,
   SEGMENT_LIMITS,
+  STYLE_NAMES,
   TEXT_SCALE,
   TEXT_STYLES,
   SPEED,
@@ -46,7 +48,7 @@ import { resolve } from "node:path";
 import { buildDrawingLink } from "./drawing.ts";
 import { readImage } from "./image.ts";
 import { paintToLink } from "./paint.ts";
-import { buildRecipeLink, given, LinkError, type LinkSettings, VIEW_KEYS } from "./link.ts";
+import { buildRecipeLink, given, LinkError, type LinkSettings, VIEW_KEYS, withStyle } from "./link.ts";
 import { AuthManager } from "./auth.ts";
 import { registerBoardTools, type BoardToolsDeps } from "./board-tools.ts";
 import { registerExportTools, type ExportToolsDeps } from "./export-tools.ts";
@@ -71,6 +73,7 @@ const LIMITS_TEXT = [
   `- Page: textScaleMultiplier (${TEXT_SCALE.min} to ${TEXT_SCALE.max}) makes the text smaller or larger than the size that fits; marginTop, marginRight, marginBottom and marginLeft (0 to ${MAX_MARGIN} percent, opposite ones at most ${MAX_MARGIN_PAIR} together) keep part of the page clear.`,
   `- Output: ${FREE_RESOLUTIONS.join(" or ")}, ${FREE_FRAME_RATES.join(" or ")} fps, aspects ${ASPECTS.join(", ")} (feed = 4:5). ${PREMIUM_RESOLUTIONS.join(", ")} and ${PREMIUM_FRAME_RATES.join(", ")} fps need a Premium plan; on other plans the studio exports at 1080p and 30 fps instead.`,
   "- Board: dark or paper on every plan. Any other colour (background: \"#rrggbb\") needs a Premium plan to export; on other plans the studio exports on dark or paper, whichever suits the colour.",
+  `- Styles: style (${STYLE_NAMES.join(", ")}) sets a whole look at once: scene, light, cameraShot, background, pattern, pen and ink. Settings given in the same call win over it. ${PREMIUM_STYLES.join(", ")} have a part that needs a Premium plan to export; on other plans the studio replaces that part and keeps the rest.`,
   `- Languages with syntax colours: ${LANGUAGES.filter((l) => l !== "plain").join(", ")}; "plain" draws prose and supports a Markdown subset (headings, **bold**, lists, ==highlight==).`,
   `- Passages: "segments" give a passage of a video its own speed (${SEGMENT_LIMITS.speed.join(" to ")}), glyph size (${SEGMENT_LIMITS.size.join(" to ")}), pen, pause after it (${SEGMENT_LIMITS.pauseAfter.join(" to ")} s) or camera punch-in (${SEGMENT_LIMITS.zoom.join(" to ")}x), and write it bold, italic, underlined or struck through (${TEXT_STYLES.join(", ")}: true), in code too. Select a passage with "match" (an exact substring, optional "occurrence") or "fromLine"/"toLine" (1-based, inclusive); at most ${MAX_SEGMENTS}. Later passages win where they overlap; text styles add up.`,
   `- Board: pattern ${BOARD_PATTERNS.join(", ")}; density is the spacing of the marks, ${PATTERN_DENSITY.min} to ${PATTERN_DENSITY.max}, even numbers.`,
@@ -128,6 +131,16 @@ const createVideoShape = {
     .enum(ASPECTS)
     .optional()
     .describe("landscape 16:9 (default), portrait 9:16 for Shorts/Reels/TikTok, square 1:1, feed 4:5."),
+  style: z
+    .enum(STYLE_NAMES)
+    .optional()
+    .describe(
+      "A whole look under one name, the quickest way to a good-looking video: classic (the default look, a plain dark board with syntax colours), " +
+        "morning (blue ballpoint on paper, on a desk in daylight, slow orbit), lesson (chalk on a green school board), whiteboard (marker on a whiteboard), " +
+        "night (fountain pen under a desk lamp, close-up of the nib), invitation (gold leaf on black paper under a lamp, crane shot) or notebook (pencil in a spiral notebook). " +
+        "It sets scene, light, cameraShot, background, pattern, pen and ink; any of these given in the same call wins. " +
+        `On plans without Premium the studio exports ${PREMIUM_STYLES.join(", ")} with the standard camera, flat gold or the desk in place of their Premium part.`,
+    ),
   background: z
     .string()
     .regex(BACKGROUND_PATTERN)
@@ -248,6 +261,14 @@ const SETTING_KEYS = [
   "clipLimitSeconds",
 ] as const satisfies readonly (keyof LinkSettings)[];
 
+/** The settings a drawing takes, and the ones a painted photo does. */
+const DRAWING_SETTING_KEYS = [
+  "background", "pen", "inkFinish", "speedMultiplier", "resolution", "fps", "pattern", "density", ...VIEW_KEYS, "clipLimitSeconds",
+] as const satisfies readonly (keyof LinkSettings)[];
+const PHOTO_SETTING_KEYS = [
+  "background", "pen", "speedMultiplier", "pattern", "density", ...VIEW_KEYS, "clipLimitSeconds",
+] as const satisfies readonly (keyof LinkSettings)[];
+
 const localeSchema = createVideoShape.locale;
 const viewShape = given(createVideoShape, VIEW_KEYS);
 
@@ -273,6 +294,7 @@ const createDrawingShape = {
     .enum(ASPECTS)
     .optional()
     .describe("Artboard: landscape 16:9, portrait 9:16, square 1:1, feed 4:5. Defaults to the one closest to the drawing's shape."),
+  style: createVideoShape.style.describe(`${createVideoShape.style.description} The drawing keeps the colours of its paths, except that invitation draws it in gold.`),
   background: createVideoShape.background,
   pen: createVideoShape.pen,
   inkFinish: createVideoShape.inkFinish,
@@ -297,6 +319,7 @@ const paintImageShape = {
     .optional()
     .describe("Stroke budget: low ~1200 strokes, medium ~2000 (default), high ~2800. More detail is more faithful and plays longer."),
   pen: createVideoShape.pen.describe("Pen width shapes the painting: fineliner (default) is the finest, marker the boldest. Chalk draws a grainy chalk line and is meant for background: \"dark\"."),
+  style: createVideoShape.style.describe(`${createVideoShape.style.description} On a painted photo it sets only the place, the camera, the board and its pattern: the photo keeps its colours and its pen.`),
   background: createVideoShape.background,
   speedMultiplier: createVideoShape.speedMultiplier,
   pattern: createVideoShape.pattern,
@@ -330,6 +353,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
       description:
         "Turns code or text into a Todrawn Scribe project: a video of a pen writing it out by hand. " +
         "Returns a link that opens the Scribe studio with the project loaded, where the person previews it and exports the MP4. " +
+        "style sets the whole look under one name; the other look settings change it one by one. " +
         "Optional segments give chosen passages their own speed, size, pen, pause, zoom or text style (bold, italic, underline, strike); pattern and density set the board; the margins and textScaleMultiplier set the page; cameraZoom, cameraTilt, cameraRotation and cameraShot set the 3D camera; scene and light put the film on a desk, a school board or in a notebook; inkFinish writes it in gold leaf. " +
         "Give the link to the person; the link itself is not a video file. It also returns a project id: scribe_export_video turns that into a file. " +
         EXPORT_RULES,
@@ -337,10 +361,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
       annotations: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
     },
     async (args) => {
-      const settings: LinkSettings = {};
-      for (const key of SETTING_KEYS) {
-        if (args[key] !== undefined) (settings as Record<string, unknown>)[key] = args[key];
-      }
+      const settings = withStyle(args.style, given(args, SETTING_KEYS));
       try {
         const link = buildRecipeLink({
           text: args.text,
@@ -382,7 +403,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
       title: "Create a Todrawn Scribe drawing video",
       description:
         "Turns a line drawing, given as SVG paths, into a Todrawn Scribe Draw project: a video of a pen drawing it stroke by stroke. " +
-        "Describe the subject as outlines and details, not filled shapes. Board pattern, density, the 3D camera (cameraZoom, cameraTilt, cameraRotation, cameraShot) the place it is filmed in (scene, light) and gold leaf (inkFinish) are optional. " +
+        "Describe the subject as outlines and details, not filled shapes. style sets the whole look under one name; board pattern, density, the 3D camera (cameraZoom, cameraTilt, cameraRotation, cameraShot) the place it is filmed in (scene, light) and gold leaf (inkFinish) are optional. " +
         "Returns a link that opens the Scribe studio with the drawing loaded, where the person previews it and exports the MP4, and a project id for scribe_export_video. " +
         EXPORT_RULES,
       inputSchema: createDrawingShape,
@@ -394,18 +415,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
           paths: args.paths,
           viewBox: args.viewBox,
           aspect: args.aspect,
-          settings: {
-            background: args.background,
-            pen: args.pen,
-            inkFinish: args.inkFinish,
-            speedMultiplier: args.speedMultiplier,
-            resolution: args.resolution,
-            fps: args.fps,
-            pattern: args.pattern,
-            density: args.density,
-            ...given(args, VIEW_KEYS),
-            clipLimitSeconds: args.clipLimitSeconds,
-          },
+          settings: withStyle(args.style, given(args, DRAWING_SETTING_KEYS), "drawing"),
           locale: args.locale,
           baseUrl: options.baseUrl,
         });
@@ -452,13 +462,7 @@ export function createScribeServer(options: { baseUrl?: string; board?: BoardToo
         const link = paintToLink(image, {
           aspect: args.aspect,
           detail: args.detail,
-          pen: args.pen,
-          background: args.background,
-          speedMultiplier: args.speedMultiplier,
-          pattern: args.pattern,
-          density: args.density,
-          ...given(args, VIEW_KEYS),
-          clipLimitSeconds: args.clipLimitSeconds,
+          ...withStyle(args.style, given(args, PHOTO_SETTING_KEYS), "photo"),
           locale: args.locale,
           baseUrl: options.baseUrl,
         });
