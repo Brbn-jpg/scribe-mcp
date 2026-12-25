@@ -171,7 +171,7 @@ const createVideoShape = {
     .describe("Words per second when timing is reading."),
   speedMultiplier: z.number().min(SPEED.min).max(SPEED.max).optional(),
   markdown: z.boolean().optional().describe("Interpret Markdown in plain text (default true)."),
-  layout: z.enum(LAYOUTS).optional().describe("auto scrolls tall aspects and pages wide ones."),
+  layout: z.enum(LAYOUTS).optional().describe("auto scrolls tall aspects and pages wide ones; in the notebook it always uses pages, which turn over like sheets."),
   resolution: z
     .enum(RESOLUTIONS)
     .optional()
